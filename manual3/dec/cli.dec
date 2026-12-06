@@ -9,22 +9,24 @@ use dec::stdlib::text:
 use dec::stdlib::csv:
     parse_csv
 use dec::stdlib::json:
-    JK_NULL, JsonDoc, loads_zero_float, jobj_req, jreq_int, jreq_str, jreq_arr
+    JK_NULL, JK_OBJ, JsonDoc, loads_zero_float, jobj_get, jobj_req, jreq_int, jreq_bool, jreq_str, jreq_arr, jreq_rat_pair
 use dec::stdlib::chamber:
     Box3, SensorRegion
 use local::molecular_calculus:
     M3_OUTCOME_MISSING_PREMISE, M3_OUTCOME_NO_CONTACT, M3_OUTCOME_CONTACT_NONCLOSING,
     M3_OUTCOME_RIGHT_CENSORED, M3_OUTCOME_OUTER_CLOSURE,
+    M3_DETECTOR_DISABLED_STRUCTURAL,
     M3_SUP_DIMON_126, M3_SUP_PROTON_336, M3_SUP_NEUTRON_346,
-    M3ConstituentEval, M3CarrierPrep, M3ChamberTrialSpec, M3ChamberTrialOut,
+    M3ConstituentEval, M3CarrierPrep, M3RegimeSpec, M3PairSpec, M3EnsembleDeclaration,
+    M3ChamberTrialSpec, M3ChamberTrialOut,
     M3TimelineRow, M3EnsembleSummary, M3FusionControlEval, M3ChainLinkEval,
     m3_eval_constituent, m3_eval_chamber_trial, m3_eval_timeline, m3_eval_diatomic_ensemble,
     m3_eval_fusion_control, m3_eval_chain_link_control
 
-const M3_CLI_SCHEMA: [num] = "aod.manual3.dec.engine.report.v1"
-const M3_UPSTREAM_AOD_COMMIT: [num] = "76e5f2cdef620f77adf6ee16fb292d0a30a3b9d6"
+const M3_CLI_SCHEMA: [num] = "aod.manual3.dec.engine.report.v2"
+const M3_UPSTREAM_AOD_COMMIT: [num] = "f16ab2b957bb45ad4f162ddfa889a8df19b46641"
 const M3_UPSTREAM_DEC_COMMIT: [num] = "f8a01dd9e990ddb3d8339914828467b16ff2b46f"
-const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "fc12ebd4e8f4cbb7b6ed402c8f7918993c0ced7e"
+const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "035fb3be4b324f05881a969f7f2354ad0168603d"
 
 struct M3CliConfig:
     check_data: num
@@ -37,6 +39,27 @@ struct M3CliConfig:
     manual2_root: [num]
     has_report: num
     report_path: [num]
+
+struct M3ParsedRegimes:
+    specs: [M3RegimeSpec]
+    ids: [[num]]
+
+struct M3LoadedEnsemble:
+    decl: M3EnsembleDeclaration
+    regime_ids: [[num]]
+
+struct M3LoadedDiatomicCase:
+    case_id: [num]
+    setup_sha256: [num]
+    base_spec: M3ChamberTrialSpec
+    ens_decl: M3EnsembleDeclaration
+    regime_ids: [[num]]
+    has_atomic_certs: num
+
+dec m3_fail_diag(msg: [num]) -> num:
+    let _w = write_stdout(join_text(["MANUAL3 ENGINE ERROR: ", msg, "\n"]))
+    assert 0 == 1
+    0
 
 dec m3_rpath(root_prefix: [num], rel: [num]) -> [num]:
     select(
@@ -70,6 +93,9 @@ dec m3_fmt_rat_slash(q: num) -> [num]:
 dec m3_fmt_int_or_rat(q: num) -> [num]:
     assert not has_hinge(q)
     select(den_part(q) == 1, num_to_text(num_part(q)), m3_fmt_rat_slash(q))
+
+dec m3_fmt_signed_pol(p: num) -> [num]:
+    select(p > 0, concat("+", num_to_text(p)), num_to_text(p))
 
 dec m3_csv_cell(s: [num]) -> [num]:
     let needs_q = contains_text(s, ",") or contains_text(s, "\"") or contains_text(s, "\n")
@@ -110,6 +136,13 @@ dec m3_outcome_name(code: num) -> [num]:
         ),
     )
 
+dec m3_detector_state_name(code: num) -> [num]:
+    select(
+        code == M3_DETECTOR_DISABLED_STRUCTURAL,
+        "disabled_pending_shared_support_and_independent_outer_closure",
+        "enabled_joint_closure",
+    )
+
 dec m3_case_name(code: num) -> [num]:
     select(
         code == 1,
@@ -129,17 +162,6 @@ dec m3_case_name(code: num) -> [num]:
         ),
     )
 
-dec m3_regime_name(reg_code: num) -> [num]:
-    select(
-        reg_code == 0,
-        "convergent_mid",
-        select(
-            reg_code == 1,
-            "convergent_offset",
-            select(reg_code == 2, "wide_window_censored", "divergent_noncontact"),
-        ),
-    )
-
 dec m3_support_code_from_name(name: [num]) -> num:
     select(
         name == "dimon_126",
@@ -150,6 +172,29 @@ dec m3_support_code_from_name(name: [num]) -> num:
             select(name == "neutron_346", M3_SUP_NEUTRON_346, -1),
         ),
     )
+
+dec m3_key_in_list_loop(allowed: [[num]], k: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        0,
+        select(allowed[idx] == k, 1, m3_key_in_list_loop(allowed, k, idx + 1, n)),
+    )
+
+dec m3_check_obj_keys_loop(keys: [[num]], allowed: [[num]], ctx: [num], idx: num, n: num) -> num:
+    select(
+        idx >= n,
+        1,
+        select(
+            m3_key_in_list_loop(allowed, keys[idx], 0, len(allowed)) == 1,
+            m3_check_obj_keys_loop(keys, allowed, ctx, idx + 1, n),
+            m3_fail_diag(join_text(["unsupported field \"", keys[idx], "\" in ", ctx])),
+        ),
+    )
+
+dec m3_assert_allowed_keys(doc: JsonDoc, obj_id: num, allowed: [[num]], ctx: [num]) -> num:
+    let nd = doc.nodes[obj_id]
+    let _ok = select(nd.kind == JK_OBJ, 1, m3_fail_diag(join_text(["expected JSON object in ", ctx])))
+    m3_check_obj_keys_loop(nd.keys, allowed, ctx, 0, len(nd.keys))
 
 dec m3_parse_args_loop(args: [[num]], idx: num, n: num, cfg: M3CliConfig) -> M3CliConfig:
     select(
@@ -164,15 +209,19 @@ dec m3_parse_arg_step(args: [[num]], idx: num, n: num, cfg: M3CliConfig) -> M3Cl
         a == "--check-data",
         m3_parse_args_loop(args, idx + 1, n, M3CliConfig(1, cfg.verify_fixtures, cfg.check_zero_float, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
         select(
-            a == "--verify-fixtures",
-            m3_parse_args_loop(args, idx + 1, n, M3CliConfig(cfg.check_data, 1, cfg.check_zero_float, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
+            a == "--evaluate",
+            m3_parse_args_loop(args, idx + 1, n, M3CliConfig(cfg.check_data, 1, 1, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
             select(
-                a == "--check-zero-float" or a == "--check-strict-num",
-                m3_parse_args_loop(args, idx + 1, n, M3CliConfig(cfg.check_data, cfg.verify_fixtures, 1, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
+                a == "--verify-fixtures",
+                m3_parse_args_loop(args, idx + 1, n, M3CliConfig(cfg.check_data, 1, cfg.check_zero_float, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
                 select(
-                    a == "--write-rows",
-                    m3_parse_args_loop(args, idx + 1, n, M3CliConfig(1, 1, 1, 1, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
-                    m3_parse_kv_arg(args, idx, n, cfg, a),
+                    a == "--check-zero-float" or a == "--check-strict-num",
+                    m3_parse_args_loop(args, idx + 1, n, M3CliConfig(cfg.check_data, cfg.verify_fixtures, 1, cfg.write_rows, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
+                    select(
+                        a == "--write-rows",
+                        m3_parse_args_loop(args, idx + 1, n, M3CliConfig(1, 1, 1, 1, 1, cfg.root_dir, cfg.aod_root, cfg.manual2_root, cfg.has_report, cfg.report_path)),
+                        m3_parse_kv_arg(args, idx, n, cfg, a),
+                    ),
                 ),
             ),
         ),
@@ -222,10 +271,18 @@ dec m3_parse_box3(doc: JsonDoc, arr_id: num) -> Box3:
         jreq_int(doc, xs[5]),
     )
 
-dec m3_parse_carrier_prep(doc: JsonDoc, obj_id: num) -> M3CarrierPrep:
+dec m3_parse_carrier_prep(doc: JsonDoc, obj_id: num, ctx: [num]) -> M3CarrierPrep:
+    let _k = m3_assert_allowed_keys(
+        doc,
+        obj_id,
+        ["carrier_id", "hinge_after", "polarity", "seed", "shells", "support_form", "vx", "x", "y", "z"],
+        ctx,
+    )
     let sname = jreq_str(doc, jobj_req(doc, obj_id, "support_form"))
     let scode = m3_support_code_from_name(sname)
-    assert scode > 0
+    let _sc_ok = select(scode > 0, 1, m3_fail_diag(join_text(["unsupported support_form \"", sname, "\" in ", ctx])))
+    let pol = jreq_int(doc, jobj_req(doc, obj_id, "polarity"))
+    let _pol_ok = select(pol == -1 or pol == 1, 1, m3_fail_diag(join_text(["invalid polarity in ", ctx])))
     M3CarrierPrep(
         jreq_int(doc, jobj_req(doc, obj_id, "carrier_id")),
         jreq_int(doc, jobj_req(doc, obj_id, "x")),
@@ -234,15 +291,178 @@ dec m3_parse_carrier_prep(doc: JsonDoc, obj_id: num) -> M3CarrierPrep:
         jreq_int(doc, jobj_req(doc, obj_id, "vx")),
         scode,
         jreq_int(doc, jobj_req(doc, obj_id, "shells")),
-        jreq_int(doc, jobj_req(doc, obj_id, "polarity")),
+        pol,
         jreq_int(doc, jobj_req(doc, obj_id, "hinge_after")),
         jreq_int(doc, jobj_req(doc, obj_id, "seed")),
     )
 
-dec m3_load_diatomic_spec(root_dir: [num], rel_json: [num], expected_id: [num], case_code: num) -> M3ChamberTrialSpec:
+dec m3_parse_regimes_loop(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc_s: [M3RegimeSpec], acc_i: [[num]]) -> M3ParsedRegimes:
+    select(
+        idx >= n,
+        M3ParsedRegimes(acc_s, acc_i),
+        m3_parse_regime_step(doc, arr, case_id, idx, n, acc_s, acc_i),
+    )
+
+dec m3_parse_regime_step(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc_s: [M3RegimeSpec], acc_i: [[num]]) -> M3ParsedRegimes:
+    let robj = arr[idx]
+    let ctx = join_text([case_id, ".ensemble_declaration.regimes[", num_to_text(idx), "]"])
+    let _k = m3_assert_allowed_keys(
+        doc,
+        robj,
+        ["regime_id", "vx_left", "vx_right", "window_ticks", "x_left", "x_right"],
+        ctx,
+    )
+    let rid = jreq_str(doc, jobj_req(doc, robj, "regime_id"))
+    let _rid_ok = select(len(rid) > 0, 1, m3_fail_diag(join_text(["empty regime_id in ", ctx])))
+    let wt = jreq_int(doc, jobj_req(doc, robj, "window_ticks"))
+    let _wt_ok = select(wt >= 1, 1, m3_fail_diag(join_text(["nonpositive window_ticks in ", ctx])))
+    let sp = M3RegimeSpec(
+        idx,
+        jreq_int(doc, jobj_req(doc, robj, "x_left")),
+        jreq_int(doc, jobj_req(doc, robj, "x_right")),
+        jreq_int(doc, jobj_req(doc, robj, "vx_left")),
+        jreq_int(doc, jobj_req(doc, robj, "vx_right")),
+        wt,
+    )
+    m3_parse_regimes_loop(doc, arr, case_id, idx + 1, n, push(acc_s, sp), push(acc_i, rid))
+
+dec m3_parse_pol_pairs_loop(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [M3PairSpec]) -> [M3PairSpec]:
+    select(
+        idx >= n,
+        acc,
+        m3_parse_pol_pair_step(doc, arr, case_id, idx, n, acc),
+    )
+
+dec m3_parse_pol_pair_step(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [M3PairSpec]) -> [M3PairSpec]:
+    let items = jreq_arr(doc, arr[idx])
+    let ctx = join_text([case_id, ".ensemble_declaration.polarity_pairs[", num_to_text(idx), "]"])
+    let _len_ok = select(len(items) == 2, 1, m3_fail_diag(join_text(["expected length-2 polarity pair in ", ctx])))
+    let pl = jreq_int(doc, items[0])
+    let pr = jreq_int(doc, items[1])
+    let _pol_ok = select(
+        (pl == -1 or pl == 1) and (pr == -1 or pr == 1),
+        1,
+        m3_fail_diag(join_text(["polarity outside {-1,+1} in ", ctx])),
+    )
+    m3_parse_pol_pairs_loop(doc, arr, case_id, idx + 1, n, push(acc, M3PairSpec(pl, pr)))
+
+dec m3_parse_seed_pairs_loop(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [M3PairSpec]) -> [M3PairSpec]:
+    select(
+        idx >= n,
+        acc,
+        m3_parse_seed_pair_step(doc, arr, case_id, idx, n, acc),
+    )
+
+dec m3_parse_seed_pair_step(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [M3PairSpec]) -> [M3PairSpec]:
+    let items = jreq_arr(doc, arr[idx])
+    let ctx = join_text([case_id, ".ensemble_declaration.seed_pairs[", num_to_text(idx), "]"])
+    let _len_ok = select(len(items) == 2, 1, m3_fail_diag(join_text(["expected length-2 seed pair in ", ctx])))
+    let sl = jreq_int(doc, items[0])
+    let sr = jreq_int(doc, items[1])
+    m3_parse_seed_pairs_loop(doc, arr, case_id, idx + 1, n, push(acc, M3PairSpec(sl, sr)))
+
+dec m3_repeat_weight_loop(w: num, rem: num, acc: [num]) -> [num]:
+    select(rem <= 0, acc, m3_repeat_weight_loop(w, rem - 1, push(acc, w)))
+
+dec m3_parse_draw_weights_loop(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [num], w_sum: num) -> [num]:
+    select(
+        idx >= n,
+        select(
+            w_sum == 1,
+            acc,
+            m3_fail_weights_vec(join_text([case_id, ".ensemble_declaration.draw_weight_pairs sum != 1"])),
+        ),
+        m3_parse_draw_weight_step(doc, arr, case_id, idx, n, acc, w_sum),
+    )
+
+dec m3_fail_weights_vec(msg: [num]) -> [num]:
+    let _f = m3_fail_diag(msg)
+    let empty_w: [num] = []
+    empty_w
+
+dec m3_parse_draw_weight_step(doc: JsonDoc, arr: [num], case_id: [num], idx: num, n: num, acc: [num], w_sum: num) -> [num]:
+    let w = jreq_rat_pair(doc, arr[idx])
+    let _pos_ok = select(w > 0, 1, m3_fail_diag(join_text(["nonpositive draw weight in ", case_id])))
+    m3_parse_draw_weights_loop(doc, arr, case_id, idx + 1, n, push(acc, w), w_sum + w)
+
+dec m3_parse_ensemble_weights(doc: JsonDoc, ens_id: num, case_id: [num], draw_count: num) -> [num]:
+    let pwp_id = jobj_get(doc, ens_id, "path_weight_pair")
+    let dwp_id = jobj_get(doc, ens_id, "draw_weight_pairs")
+    let _xor_ok = select(
+        (pwp_id >= 0 and dwp_id < 0) or (pwp_id < 0 and dwp_id >= 0),
+        1,
+        m3_fail_diag(join_text([case_id, ".ensemble_declaration must supply exactly one of path_weight_pair or draw_weight_pairs"])),
+    )
+    select(
+        pwp_id >= 0,
+        m3_parse_uniform_weight(doc, pwp_id, case_id, draw_count),
+        m3_parse_per_draw_weights(doc, dwp_id, case_id, draw_count),
+    )
+
+dec m3_parse_uniform_weight(doc: JsonDoc, pwp_id: num, case_id: [num], draw_count: num) -> [num]:
+    let w = jreq_rat_pair(doc, pwp_id)
+    let _pos_ok = select(w > 0, 1, m3_fail_diag(join_text(["nonpositive path_weight_pair in ", case_id])))
+    let _sum_ok = select((w * draw_count) == 1, 1, m3_fail_diag(join_text([case_id, ": path_weight_pair * draw_count != 1"])))
+    let empty_w: [num] = []
+    m3_repeat_weight_loop(w, draw_count, empty_w)
+
+dec m3_parse_per_draw_weights(doc: JsonDoc, dwp_id: num, case_id: [num], draw_count: num) -> [num]:
+    let items = jreq_arr(doc, dwp_id)
+    let _len_ok = select(len(items) == draw_count, 1, m3_fail_diag(join_text([case_id, ": len(draw_weight_pairs) != draw_count"])))
+    let empty_w: [num] = []
+    m3_parse_draw_weights_loop(doc, items, case_id, 0, len(items), empty_w, 0)
+
+dec m3_load_ensemble_decl(doc: JsonDoc, ens_id: num, case_id: [num]) -> M3LoadedEnsemble:
+    let _k = m3_assert_allowed_keys(
+        doc,
+        ens_id,
+        ["draw_count", "draw_weight_pairs", "path_weight_pair", "polarity_pairs", "regimes", "seed_pairs"],
+        join_text([case_id, ".ensemble_declaration"]),
+    )
+    let draw_count = jreq_int(doc, jobj_req(doc, ens_id, "draw_count"))
+    let _dc_ok = select(draw_count >= 1, 1, m3_fail_diag(join_text([case_id, ": draw_count must be >= 1"])))
+    let reg_arr = jreq_arr(doc, jobj_req(doc, ens_id, "regimes"))
+    let pol_arr = jreq_arr(doc, jobj_req(doc, ens_id, "polarity_pairs"))
+    let sd_arr = jreq_arr(doc, jobj_req(doc, ens_id, "seed_pairs"))
+    let _ne_ok = select(
+        len(reg_arr) >= 1 and len(pol_arr) >= 1 and len(sd_arr) >= 1,
+        1,
+        m3_fail_diag(join_text([case_id, ": empty regimes, polarity_pairs, or seed_pairs"])),
+    )
+    let _grid_ok = select(
+        (len(reg_arr) * len(pol_arr) * len(sd_arr)) == draw_count,
+        1,
+        m3_fail_diag(join_text([case_id, ": ensemble grid size != draw_count"])),
+    )
+    let empty_rs: [M3RegimeSpec] = []
+    let empty_ri: [[num]] = []
+    let empty_pp: [M3PairSpec] = []
+    let empty_sp: [M3PairSpec] = []
+    let parsed_regs = m3_parse_regimes_loop(doc, reg_arr, case_id, 0, len(reg_arr), empty_rs, empty_ri)
+    let pols = m3_parse_pol_pairs_loop(doc, pol_arr, case_id, 0, len(pol_arr), empty_pp)
+    let seeds = m3_parse_seed_pairs_loop(doc, sd_arr, case_id, 0, len(sd_arr), empty_sp)
+    let weights = m3_parse_ensemble_weights(doc, ens_id, case_id, draw_count)
+    M3LoadedEnsemble(
+        M3EnsembleDeclaration(draw_count, parsed_regs.specs, pols, seeds, weights),
+        parsed_regs.ids,
+    )
+
+dec m3_load_diatomic_case(root_dir: [num], rel_json: [num], expected_id: [num], case_code: num) -> M3LoadedDiatomicCase:
     let raw = read_file(m3_rpath(root_dir, rel_json))
+    let setup_sha = sha256_hex(raw)
     let doc = loads_zero_float(raw)
     let r = doc.root
+    let _rk = m3_assert_allowed_keys(
+        doc,
+        r,
+        [
+            "acceptance_id", "anticipated_falsifier", "case_id", "censoring_rule",
+            "ensemble_declaration", "formation_requires", "observation_map",
+            "permitted_outcomes", "prerequisites", "proposed_neutral_instances",
+            "sandbox_chamber_preparation", "schema", "shared_channel_hypothesis",
+        ],
+        expected_id,
+    )
     assert jreq_str(doc, jobj_req(doc, r, "case_id")) == expected_id
     assert jreq_str(doc, jobj_req(doc, r, "acceptance_id")) == "MOLECULE"
     let obs_id = jobj_req(doc, r, "observation_map")
@@ -251,8 +471,19 @@ dec m3_load_diatomic_spec(root_dir: [num], rel_json: [num], expected_id: [num], 
     assert len(insts) == 2
     let cert0 = jobj_req(doc, insts[0], "required_atomic_certificate_ref")
     let cert1 = jobj_req(doc, insts[1], "required_atomic_certificate_ref")
-    assert doc.nodes[cert0].kind == JK_NULL and doc.nodes[cert1].kind == JK_NULL
+    let has_certs = (doc.nodes[cert0].kind != JK_NULL) and (doc.nodes[cert1].kind != JK_NULL)
     let prep = jobj_req(doc, r, "sandbox_chamber_preparation")
+    let _pk = m3_assert_allowed_keys(
+        doc,
+        prep,
+        [
+            "b_contact_box", "b_contact_outward_sign", "b_contact_sensor_id",
+            "b_outer_box", "b_outer_sensor_id", "box_bounds", "carrier_left",
+            "carrier_right", "clock_period", "contact_radius", "driver_ref",
+            "inclusion_convention", "window_ticks",
+        ],
+        join_text([expected_id, ".sandbox_chamber_preparation"]),
+    )
     let b_bounds = m3_parse_box3(doc, jobj_req(doc, prep, "box_bounds"))
     let bc_box = m3_parse_box3(doc, jobj_req(doc, prep, "b_contact_box"))
     let bo_box = m3_parse_box3(doc, jobj_req(doc, prep, "b_outer_box"))
@@ -261,11 +492,15 @@ dec m3_load_diatomic_spec(root_dir: [num], rel_json: [num], expected_id: [num], 
     let clk = jreq_int(doc, jobj_req(doc, prep, "clock_period"))
     let rad = jreq_int(doc, jobj_req(doc, prep, "contact_radius"))
     let wtks = jreq_int(doc, jobj_req(doc, prep, "window_ticks"))
-    let cl = m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_left"))
-    let cr = m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_right"))
-    M3ChamberTrialSpec(
+    let _wt_ok = select(wtks >= 1, 1, m3_fail_diag(join_text([expected_id, ".sandbox_chamber_preparation.window_ticks < 1"])))
+    let cl = m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_left"), join_text([expected_id, ".carrier_left"]))
+    let cr = m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_right"), join_text([expected_id, ".carrier_right"]))
+    let ens = m3_load_ensemble_decl(doc, jobj_req(doc, r, "ensemble_declaration"), expected_id)
+    let spec = M3ChamberTrialSpec(
         case_code,
         0,
+        0,
+        1,
         0,
         b_bounds,
         SensorRegion(bc_id, bc_box),
@@ -276,6 +511,7 @@ dec m3_load_diatomic_spec(root_dir: [num], rel_json: [num], expected_id: [num], 
         cl,
         cr,
     )
+    M3LoadedDiatomicCase(expected_id, setup_sha, spec, ens.decl, ens.regime_ids, has_certs)
 
 dec m3_load_one_center_spec(root_dir: [num]) -> M3ChamberTrialSpec:
     let raw = read_file(m3_rpath(root_dir, "manual3/data/cases/control-one-center-12-channel.json"))
@@ -287,14 +523,16 @@ dec m3_load_one_center_spec(root_dir: [num]) -> M3ChamberTrialSpec:
         4,
         0,
         0,
+        1,
+        0,
         m3_parse_box3(doc, jobj_req(doc, prep, "box_bounds")),
         SensorRegion(jreq_int(doc, jobj_req(doc, prep, "b_contact_sensor_id")), m3_parse_box3(doc, jobj_req(doc, prep, "b_contact_box"))),
         SensorRegion(jreq_int(doc, jobj_req(doc, prep, "b_outer_sensor_id")), m3_parse_box3(doc, jobj_req(doc, prep, "b_outer_box"))),
         jreq_int(doc, jobj_req(doc, prep, "clock_period")),
         jreq_int(doc, jobj_req(doc, prep, "contact_radius")),
         jreq_int(doc, jobj_req(doc, prep, "window_ticks")),
-        m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_left")),
-        m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_right")),
+        m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_left"), "control-one-center.carrier_left"),
+        m3_parse_carrier_prep(doc, jobj_req(doc, prep, "carrier_right"), "control-one-center.carrier_right"),
     )
 
 dec m3_load_window_subcase(doc: JsonDoc, sub_id: num, case_code: num) -> M3ChamberTrialSpec:
@@ -302,15 +540,54 @@ dec m3_load_window_subcase(doc: JsonDoc, sub_id: num, case_code: num) -> M3Chamb
         case_code,
         0,
         0,
+        1,
+        0,
         m3_parse_box3(doc, jobj_req(doc, sub_id, "box_bounds")),
         SensorRegion(300, m3_parse_box3(doc, jobj_req(doc, sub_id, "b_contact_box"))),
         SensorRegion(301, m3_parse_box3(doc, jobj_req(doc, sub_id, "b_outer_box"))),
         jreq_int(doc, jobj_req(doc, sub_id, "clock_period")),
         jreq_int(doc, jobj_req(doc, sub_id, "contact_radius")),
         jreq_int(doc, jobj_req(doc, sub_id, "window_ticks")),
-        m3_parse_carrier_prep(doc, jobj_req(doc, sub_id, "carrier_left")),
-        m3_parse_carrier_prep(doc, jobj_req(doc, sub_id, "carrier_right")),
+        m3_parse_carrier_prep(doc, jobj_req(doc, sub_id, "carrier_left"), "window_subcase.carrier_left"),
+        m3_parse_carrier_prep(doc, jobj_req(doc, sub_id, "carrier_right"), "window_subcase.carrier_right"),
     )
+
+dec m3_load_fusion_control(doc: JsonDoc, obj_id: num, control_code: num) -> M3FusionControlEval:
+    let eval = m3_eval_fusion_control(
+        control_code,
+        jreq_int(doc, jobj_req(doc, obj_id, "pi_left")),
+        jreq_int(doc, jobj_req(doc, obj_id, "hinge_mu")),
+        jreq_int(doc, jobj_req(doc, obj_id, "pi_right")),
+        jreq_int(doc, jobj_req(doc, obj_id, "p_d_rung")),
+        jreq_int(doc, jobj_req(doc, obj_id, "c_close_rung")),
+        jreq_int(doc, jobj_req(doc, obj_id, "inner_scale_max")),
+        jreq_int(doc, jobj_req(doc, obj_id, "outer_scale")),
+        jreq_int(doc, jobj_req(doc, obj_id, "inner_end_cut_max")),
+        jreq_int(doc, jobj_req(doc, obj_id, "outer_start_cut")),
+        jreq_bool(doc, jobj_req(doc, obj_id, "has_outer_return_trace")),
+        jreq_bool(doc, jobj_req(doc, obj_id, "is_preset_fixture_return")),
+    )
+    assert eval.bookkeeping_fold_ok == jreq_bool(doc, jobj_req(doc, obj_id, "expected_bookkeeping_fold_ok"))
+    assert eval.physical_formation_admitted == jreq_bool(doc, jobj_req(doc, obj_id, "expected_physical_formation_admitted"))
+    eval
+
+dec m3_load_chain_link_control(doc: JsonDoc, obj_id: num, control_code: num) -> M3ChainLinkEval:
+    let eval = m3_eval_chain_link_control(
+        control_code,
+        jreq_bool(doc, jobj_req(doc, obj_id, "prior_dimer_closed")),
+        jreq_int(doc, jobj_req(doc, obj_id, "x_exo_from_prior")),
+        jreq_bool(doc, jobj_req(doc, obj_id, "lifted_support_admitted")),
+        jreq_int(doc, jobj_req(doc, obj_id, "prior_dimer_scale")),
+        jreq_int(doc, jobj_req(doc, obj_id, "higher_outer_scale")),
+        jreq_int(doc, jobj_req(doc, obj_id, "prior_dimer_end_cut")),
+        jreq_int(doc, jobj_req(doc, obj_id, "higher_outer_start_cut")),
+        jreq_int(doc, jobj_req(doc, obj_id, "p_d_link")),
+        jreq_int(doc, jobj_req(doc, obj_id, "c_close_link")),
+        1,
+    )
+    assert eval.bookkeeping_link_ok == jreq_bool(doc, jobj_req(doc, obj_id, "expected_bookkeeping_link_ok"))
+    assert eval.physical_formation_admitted == jreq_bool(doc, jobj_req(doc, obj_id, "expected_physical_formation_admitted"))
+    eval
 
 dec m3_assert_trial_sha_passivity(t: M3ChamberTrialOut) -> num:
     let h_on = sha256_hex(t.edges_on)
@@ -329,34 +606,34 @@ dec m3_assert_ens_sha_loop(ts: [M3ChamberTrialOut], idx: num, n: num, acc: num) 
 dec m3_render_constituent_csv(c_h1: M3ConstituentEval, c_h2: M3ConstituentEval, c_h3: M3ConstituentEval, c_li7: M3ConstituentEval) -> [num]:
     let hdr = m3_csv_line([
         "constituent_id", "source_file", "source_row_key", "z", "mass_a", "e_count", "charge",
-        "inventory_tuple", "pi_core", "pi_bound", "pi_total", "rd_core_min", "struct_rd_m2",
+        "inventory_tuple", "shorthand_compact", "pi_core", "pi_bound", "pi_total", "rd_core_min", "struct_rd_m2",
         "m2_coupled_outer_commit", "free_run_atomic_cert", "hold_or_gate",
     ])
     let r1 = m3_csv_line([
         "1H", "elements_1_118_primary_ledger.csv", "z=1",
         num_to_text(c_h1.z_num), num_to_text(c_h1.a_mass), num_to_text(c_h1.e_cnt), num_to_text(c_h1.charge),
-        "(1,0,1)", num_to_text(c_h1.pi_core), num_to_text(c_h1.pi_bound), num_to_text(c_h1.pi_total),
+        "(1,0,1)", "1", num_to_text(c_h1.pi_core), num_to_text(c_h1.pi_bound), num_to_text(c_h1.pi_total),
         num_to_text(c_h1.rd_core_min), num_to_text(c_h1.struct_rd_m2), num_to_text(c_h1.m2_outer_commit),
         "null", "UNBOUND_FREE_RUN_H1_DRIVER_AND_SPIN_MAP",
     ])
     let r2 = m3_csv_line([
         "2H", "companion_and_target_isotopes.csv", "isotope_id=H-2",
         num_to_text(c_h2.z_num), num_to_text(c_h2.a_mass), num_to_text(c_h2.e_cnt), num_to_text(c_h2.charge),
-        "(1,1,1)", num_to_text(c_h2.pi_core), num_to_text(c_h2.pi_bound), num_to_text(c_h2.pi_total),
+        "(1,1,1)", "1;1", num_to_text(c_h2.pi_core), num_to_text(c_h2.pi_bound), num_to_text(c_h2.pi_total),
         num_to_text(c_h2.rd_core_min), num_to_text(c_h2.struct_rd_m2), num_to_text(c_h2.m2_outer_commit),
         "null", "UNBOUND_FREE_RUN_H2_DRIVER_SHARED_H_REF",
     ])
     let r3 = m3_csv_line([
         "3H", "companion_and_target_isotopes.csv", "isotope_id=H-3",
         num_to_text(c_h3.z_num), num_to_text(c_h3.a_mass), num_to_text(c_h3.e_cnt), num_to_text(c_h3.charge),
-        "(1,2,1)", num_to_text(c_h3.pi_core), num_to_text(c_h3.pi_bound), num_to_text(c_h3.pi_total),
+        "(1,2,1)", "1;2", num_to_text(c_h3.pi_core), num_to_text(c_h3.pi_bound), num_to_text(c_h3.pi_total),
         num_to_text(c_h3.rd_core_min), num_to_text(c_h3.struct_rd_m2), num_to_text(c_h3.m2_outer_commit),
         "null", "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A3",
     ])
     let r4 = m3_csv_line([
         "7Li", "elements_1_118_primary_ledger.csv", "z=3",
         num_to_text(c_li7.z_num), num_to_text(c_li7.a_mass), num_to_text(c_li7.e_cnt), num_to_text(c_li7.charge),
-        "(3,4,3)", num_to_text(c_li7.pi_core), num_to_text(c_li7.pi_bound), num_to_text(c_li7.pi_total),
+        "(3,4,3)", "3;4", num_to_text(c_li7.pi_core), num_to_text(c_li7.pi_bound), num_to_text(c_li7.pi_total),
         num_to_text(c_li7.rd_core_min), num_to_text(c_li7.struct_rd_m2), num_to_text(c_li7.m2_outer_commit),
         "null", "HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A7",
     ])
@@ -409,27 +686,27 @@ dec m3_render_timeline_csv(tl_anti: [M3TimelineRow], tl_par: [M3TimelineRow]) ->
     let p_par = m3_timeline_rows_csv_loop(tl_par, "H2_parallel_control", 0, len(tl_par), empty_s)
     join_text([hdr, p_anti, p_par])
 
-dec m3_ens_paths_csv_loop(ts: [M3ChamberTrialOut], idx: num, n: num, acc: [[num]]) -> [num]:
+dec m3_ens_paths_csv_loop(ts: [M3ChamberTrialOut], regime_ids: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
     select(
         idx >= n,
         join_text(acc),
-        m3_ens_path_csv_step(ts, idx, n, acc),
+        m3_ens_path_csv_step(ts, regime_ids, idx, n, acc),
     )
 
-dec m3_ens_path_csv_step(ts: [M3ChamberTrialOut], idx: num, n: num, acc: [[num]]) -> [num]:
+dec m3_ens_path_csv_step(ts: [M3ChamberTrialOut], regime_ids: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
     let t = ts[idx]
     let cname = m3_case_name(t.case_code)
     let row_id = join_text([cname, "#d", num_to_text(t.draw_idx)])
-    let pol_s = select(t.polarity_right == -1, "(+1,-1)", "(+1,+1)")
+    let pol_s = join_text(["(", m3_fmt_signed_pol(t.polarity_left), ",", m3_fmt_signed_pol(t.polarity_right), ")"])
     let seed_s = join_text(["(", num_to_text(t.seed_left), ",", num_to_text(t.seed_right), ")"])
     let ln = m3_csv_line([
         row_id,
         cname,
         num_to_text(t.draw_idx),
-        m3_regime_name(t.regime_code),
+        regime_ids[t.regime_code],
         pol_s,
         seed_s,
-        "1/16",
+        m3_fmt_rat_slash(t.weight),
         num_to_text(t.window_ticks),
         num_to_text(t.inward_contact),
         num_to_text(t.outward_contact),
@@ -440,24 +717,25 @@ dec m3_ens_path_csv_step(ts: [M3ChamberTrialOut], idx: num, n: num, acc: [[num]]
         num_to_text(t.passivity_ok),
         num_to_text(t.shared_12_observed),
         "null",
+        m3_detector_state_name(t.formation_detector_code),
         m3_outcome_name(t.outcome_code),
         num_to_text(t.digest_on),
     ])
-    m3_ens_paths_csv_loop(ts, idx + 1, n, push(acc, ln))
+    m3_ens_paths_csv_loop(ts, regime_ids, idx + 1, n, push(acc, ln))
 
-dec m3_render_ens_paths_csv(e_h2: M3EnsembleSummary, e_hd: M3EnsembleSummary, e_lih: M3EnsembleSummary) -> [num]:
+dec m3_render_ens_paths_csv(e_h2: M3EnsembleSummary, r_h2: [[num]], e_hd: M3EnsembleSummary, r_hd: [[num]], e_lih: M3EnsembleSummary, r_lih: [[num]]) -> [num]:
     let hdr = m3_csv_line([
         "row_id", "case_id", "draw_idx", "prep_regime", "polarity_pair", "seed_pair",
         "weight_rat", "window_ticks", "inward_count", "outward_count", "signed_net_flux",
         "resonant_contacts", "total_returns", "total_shed_events", "observer_passivity_ok",
-        "shared_12_observed", "outer_certificate", "window_outcome", "state_digest",
+        "shared_12_observed", "outer_certificate", "formation_detector_state", "window_outcome", "state_digest",
     ])
     let empty_s: [[num]] = []
     join_text([
         hdr,
-        m3_ens_paths_csv_loop(e_h2.trials, 0, len(e_h2.trials), empty_s),
-        m3_ens_paths_csv_loop(e_hd.trials, 0, len(e_hd.trials), empty_s),
-        m3_ens_paths_csv_loop(e_lih.trials, 0, len(e_lih.trials), empty_s),
+        m3_ens_paths_csv_loop(e_h2.trials, r_h2, 0, len(e_h2.trials), empty_s),
+        m3_ens_paths_csv_loop(e_hd.trials, r_hd, 0, len(e_hd.trials), empty_s),
+        m3_ens_paths_csv_loop(e_lih.trials, r_lih, 0, len(e_lih.trials), empty_s),
     ])
 
 dec m3_ens_summary_row(e: M3EnsembleSummary, missing_note: [num]) -> [num]:
@@ -478,6 +756,7 @@ dec m3_ens_summary_row(e: M3EnsembleSummary, missing_note: [num]) -> [num]:
         m3_fmt_int_or_rat(e.mean_shed_events),
         num_to_text(e.all_passivity_ok),
         num_to_text(e.any_shared_12),
+        m3_detector_state_name(e.formation_detector_code),
         m3_outcome_name(e.formation_outcome_code),
         missing_note,
     ])
@@ -488,7 +767,7 @@ dec m3_render_ens_summary_csv(e_h2: M3EnsembleSummary, e_hd: M3EnsembleSummary, 
         "p_outer_closure", "mean_inward", "mean_outward", "mean_signed_flux",
         "mean_resonant_contacts", "mean_res_antiparallel", "mean_res_parallel",
         "mean_returns", "mean_shed_events", "all_passivity_ok",
-        "any_shared_12", "formation_disposition", "earliest_missing_premise",
+        "any_shared_12", "formation_detector_state", "formation_disposition", "earliest_missing_premise",
     ])
     join_text([
         hdr,
@@ -618,26 +897,127 @@ dec m3_render_registry_csv() -> [num]:
         ]),
     ])
 
-dec m3_sync_or_check_csv(root_dir: [num], rel_path: [num], expected_text: [num], write_mode: num) -> [num]:
+dec m3_render_draw_json(t: M3ChamberTrialOut, regime_ids: [[num]]) -> [num]:
+    let cname = m3_case_name(t.case_code)
+    let row_id = join_text([cname, "#d", num_to_text(t.draw_idx)])
+    let reg_id = regime_ids[t.regime_code]
+    let pol_s = join_text(["(", m3_fmt_signed_pol(t.polarity_left), ",", m3_fmt_signed_pol(t.polarity_right), ")"])
+    let seed_s = join_text(["(", num_to_text(t.seed_left), ",", num_to_text(t.seed_right), ")"])
+    let pol_arr = join_text(["[", num_to_text(t.polarity_left), ", ", num_to_text(t.polarity_right), "]"])
+    let seed_arr = join_text(["[", num_to_text(t.seed_left), ", ", num_to_text(t.seed_right), "]"])
+    let out_s = m3_outcome_name(t.outcome_code)
+    join_text([
+        "{",
+        json_kv_str("case_id", cname), ", ",
+        json_kv_num("digest", t.digest_on), ", ",
+        json_kv_num("draw_idx", t.draw_idx), ", ",
+        json_kv_str("formation_detector_state", m3_detector_state_name(t.formation_detector_code)), ", ",
+        json_kv_num("inward_count", t.inward_contact), ", ",
+        json_kv_str("outcome", out_s), ", ",
+        json_kv_num("outward_count", t.outward_contact), ", ",
+        json_kv_raw("polarities", pol_arr), ", ",
+        json_kv_str("polarity_pair", pol_s), ", ",
+        json_kv_str("prep_regime", reg_id), ", ",
+        json_kv_str("regime", reg_id), ", ",
+        json_kv_num("resonant_contacts", t.resonant_contacts), ", ",
+        json_kv_str("row_id", row_id), ", ",
+        json_kv_str("seed_pair", seed_s), ", ",
+        json_kv_raw("seeds", seed_arr), ", ",
+        json_kv_num("shared_12_channel_reached", t.shared_12_observed), ", ",
+        json_kv_num("signed_net_flux", t.signed_flux_contact), ", ",
+        json_kv_num("total_returns", t.total_returns), ", ",
+        json_kv_num("total_shed_events", t.total_shed_events), ", ",
+        json_kv_str("weight_rat", m3_fmt_rat_slash(t.weight)), ", ",
+        json_kv_str("window_outcome", out_s), ", ",
+        json_kv_num("window_ticks", t.window_ticks),
+        "}",
+    ])
+
+dec m3_render_draws_json_loop(ts: [M3ChamberTrialOut], regime_ids: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    select(
+        idx >= n,
+        join_text(acc),
+        m3_render_draws_json_step(ts, regime_ids, idx, n, acc),
+    )
+
+dec m3_render_draws_json_step(ts: [M3ChamberTrialOut], regime_ids: [[num]], idx: num, n: num, acc: [[num]]) -> [num]:
+    let sep = select(idx + 1 < n, ",\n", "\n")
+    let piece = join_text(["        ", m3_render_draw_json(ts[idx], regime_ids), sep])
+    m3_render_draws_json_loop(ts, regime_ids, idx + 1, n, push(acc, piece))
+
+dec m3_render_species_json(e: M3EnsembleSummary, regime_ids: [[num]], setup_sha: [num]) -> [num]:
+    let cname = m3_case_name(e.case_code)
+    let empty_a: [[num]] = []
+    let draws_body = m3_render_draws_json_loop(e.trials, regime_ids, 0, len(e.trials), empty_a)
+    join_text([
+        "    \"", cname, "\": {\n",
+        "      ", json_kv_str("case_id", cname), ",\n",
+        "      ", json_kv_num("draw_count", e.draw_count), ",\n",
+        "      \"draws\": [\n",
+        draws_body,
+        "      ],\n",
+        "      ", json_kv_raw("empirical_formation_frequency", "null"), ",\n",
+        "      ", json_kv_str("formation_detector_state", m3_detector_state_name(e.formation_detector_code)), ",\n",
+        "      ", json_kv_str("formation_disposition", m3_outcome_name(e.formation_outcome_code)), ",\n",
+        "      ", json_kv_str("mean_inward", m3_fmt_int_or_rat(e.mean_inward)), ",\n",
+        "      ", json_kv_str("mean_outward", m3_fmt_int_or_rat(e.mean_outward)), ",\n",
+        "      ", json_kv_str("mean_res_antiparallel", m3_fmt_int_or_rat(e.mean_res_antiparallel)), ",\n",
+        "      ", json_kv_str("mean_res_parallel", m3_fmt_int_or_rat(e.mean_res_parallel)), ",\n",
+        "      ", json_kv_str("mean_resonant_contacts", m3_fmt_int_or_rat(e.mean_resonant_contacts)), ",\n",
+        "      ", json_kv_str("mean_returns", m3_fmt_int_or_rat(e.mean_returns)), ",\n",
+        "      ", json_kv_str("mean_shed_antiparallel", m3_fmt_int_or_rat(e.mean_shed_antiparallel)), ",\n",
+        "      ", json_kv_str("mean_shed_events", m3_fmt_int_or_rat(e.mean_shed_events)), ",\n",
+        "      ", json_kv_str("mean_shed_parallel", m3_fmt_int_or_rat(e.mean_shed_parallel)), ",\n",
+        "      ", json_kv_str("mean_signed_flux", m3_fmt_int_or_rat(e.mean_signed_flux)), ",\n",
+        "      ", json_kv_raw("outer_certificate", "null"), ",\n",
+        "      ", json_kv_str("outer_closure_detector_state", "disabled_no_independent_joint_closure_detector"), ",\n",
+        "      ", json_kv_str("p_contact_nonclosing", m3_fmt_rat_slash(e.p_contact_nonclosing)), ",\n",
+        "      ", json_kv_str("p_no_contact", m3_fmt_rat_slash(e.p_no_contact)), ",\n",
+        "      ", json_kv_str("p_outer_closure", m3_fmt_rat_slash(e.p_outer_closure)), ",\n",
+        "      ", json_kv_str("p_right_censored", m3_fmt_rat_slash(e.p_right_censored)), ",\n",
+        "      ", json_kv_num("rep_digest", e.trials[0].digest_on), ",\n",
+        "      ", json_kv_str("setup_sha256", setup_sha), ",\n",
+        "      ", json_kv_str("shared_support_premise_state", "disabled_distinct_carrier_ids"), "\n",
+        "    }",
+    ])
+
+dec m3_sync_or_check_csv(root_dir: [num], rel_path: [num], expected_text: [num], write_mode: num, check_mode: num) -> [num]:
     let full_p = m3_rpath(root_dir, rel_path)
     let _w = select(write_mode == 1, write_file(full_p, expected_text), 0)
+    select(
+        check_mode == 1 or write_mode == 1,
+        m3_verify_disk_csv(full_p, rel_path, expected_text),
+        m3_hash_computed_csv(expected_text),
+    )
+
+dec m3_verify_disk_csv(full_p: [num], rel_path: [num], expected_text: [num]) -> [num]:
     let disk_text = read_file(full_p)
-    assert disk_text == expected_text
+    let _eq = select(
+        disk_text == expected_text,
+        1,
+        m3_fail_diag(join_text(["CSV drift in ", rel_path, " relative to live calculation"])),
+    )
     let parsed = parse_csv(disk_text)
     assert len(parsed.rows) >= 3
     sha256_hex(disk_text)
 
+dec m3_hash_computed_csv(expected_text: [num]) -> [num]:
+    let parsed = parse_csv(expected_text)
+    assert len(parsed.rows) >= 3
+    sha256_hex(expected_text)
+
 dec main() -> num:
     let cfg = m3_parse_args()
-    let fb_raw = read_file(m3_rpath(cfg.root_dir, "manual3/evidence/foundation_binding.json"))
-    let fb_doc = loads_zero_float(fb_raw)
-    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_aod_commit")) == M3_UPSTREAM_AOD_COMMIT
-    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_aod_dec_commit")) == M3_UPSTREAM_DEC_COMMIT
-    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_manual2_commit")) == M3_UPSTREAM_MANUAL2_COMMIT
+    let fb_path = m3_rpath(cfg.root_dir, "manual3/evidence/foundation_binding.json")
+    let _fb_chk = select(
+        cfg.check_data == 1,
+        m3_check_foundation_pins(fb_path),
+        0,
+    )
 
-    let h2_spec = m3_load_diatomic_spec(cfg.root_dir, "manual3/data/cases/H2-two-center.json", "H2-two-center", 1)
-    let hd_spec = m3_load_diatomic_spec(cfg.root_dir, "manual3/data/cases/HD-two-center.json", "HD-two-center", 2)
-    let lih_spec = m3_load_diatomic_spec(cfg.root_dir, "manual3/data/cases/LiH-two-center.json", "LiH-two-center", 3)
+    let h2_case = m3_load_diatomic_case(cfg.root_dir, "manual3/data/cases/H2-two-center.json", "H2-two-center", 1)
+    let hd_case = m3_load_diatomic_case(cfg.root_dir, "manual3/data/cases/HD-two-center.json", "HD-two-center", 2)
+    let lih_case = m3_load_diatomic_case(cfg.root_dir, "manual3/data/cases/LiH-two-center.json", "LiH-two-center", 3)
     let one_spec = m3_load_one_center_spec(cfg.root_dir)
 
     let win_raw = read_file(m3_rpath(cfg.root_dir, "manual3/data/cases/control-window-censored-and-noncontact.json"))
@@ -659,8 +1039,11 @@ dec main() -> num:
     assert c_h1.charge == 0 and c_h2.charge == 0 and c_h3.charge == 0 and c_li7.charge == 0
     assert c_h1.pi_total == 34 and c_li7.pi_total == 374
 
+    let h2_spec = h2_case.base_spec
     let h2_par_spec = M3ChamberTrialSpec(
         1,
+        1,
+        0,
         1,
         0,
         h2_spec.box_bounds,
@@ -674,18 +1057,17 @@ dec main() -> num:
     )
     let tl_anti = m3_eval_timeline(1, h2_spec)
     let tl_par = m3_eval_timeline(2, h2_par_spec)
-    assert len(tl_anti) == 25 and len(tl_par) == 25
+    assert len(tl_anti) == (h2_spec.window_ticks + 1) and len(tl_par) == (h2_spec.window_ticks + 1)
 
-    let e_h2 = m3_eval_diatomic_ensemble(h2_spec, 0, 0)
-    let e_hd = m3_eval_diatomic_ensemble(hd_spec, 0, 0)
-    let e_lih = m3_eval_diatomic_ensemble(lih_spec, 0, 0)
+    let e_h2 = m3_eval_diatomic_ensemble(h2_case.base_spec, h2_case.ens_decl, h2_case.has_atomic_certs, 0)
+    let e_hd = m3_eval_diatomic_ensemble(hd_case.base_spec, hd_case.ens_decl, hd_case.has_atomic_certs, 0)
+    let e_lih = m3_eval_diatomic_ensemble(lih_case.base_spec, lih_case.ens_decl, lih_case.has_atomic_certs, 0)
+    let expected_ens_draws = len(e_h2.trials) + len(e_hd.trials) + len(e_lih.trials)
     let pass_cnt = m3_assert_ens_sha_loop(e_h2.trials, 0, len(e_h2.trials), 0) + m3_assert_ens_sha_loop(e_hd.trials, 0, len(e_hd.trials), 0) + m3_assert_ens_sha_loop(e_lih.trials, 0, len(e_lih.trials), 0)
-    assert pass_cnt == 48
-    assert e_h2.p_no_contact == (1 / 4) and e_h2.p_contact_nonclosing == (1 / 2) and e_h2.p_right_censored == (1 / 4) and e_h2.p_outer_closure == 0
-    assert e_hd.p_no_contact == (1 / 4) and e_hd.p_contact_nonclosing == (1 / 2) and e_hd.p_right_censored == (1 / 4) and e_hd.p_outer_closure == 0
-    assert e_lih.p_no_contact == (1 / 4) and e_lih.p_contact_nonclosing == (1 / 2) and e_lih.p_right_censored == (1 / 4) and e_lih.p_outer_closure == 0
-    assert e_h2.mean_res_antiparallel > 0 and e_h2.mean_res_parallel == 0
-    assert e_lih.mean_shed_events > e_hd.mean_shed_events and e_hd.mean_shed_events > e_h2.mean_shed_events
+    assert pass_cnt == expected_ens_draws
+    assert e_h2.formation_detector_code == M3_DETECTOR_DISABLED_STRUCTURAL
+    assert e_hd.formation_detector_code == M3_DETECTOR_DISABLED_STRUCTURAL
+    assert e_lih.formation_detector_code == M3_DETECTOR_DISABLED_STRUCTURAL
     assert e_h2.formation_outcome_code == M3_OUTCOME_MISSING_PREMISE
     assert e_hd.formation_outcome_code == M3_OUTCOME_MISSING_PREMISE
     assert e_lih.formation_outcome_code == M3_OUTCOME_MISSING_PREMISE
@@ -696,24 +1078,24 @@ dec main() -> num:
     let _p_ctrl = m3_assert_trial_sha_passivity(t_one) + m3_assert_trial_sha_passivity(t_noc) + m3_assert_trial_sha_passivity(t_cen)
     assert t_one.one_center_only_12 == 1 and t_one.shared_12_observed == 0 and t_one.outcome_code == M3_OUTCOME_CONTACT_NONCLOSING
     assert t_noc.outcome_code == M3_OUTCOME_NO_CONTACT and t_noc.total_cross_contact == 0
-    assert t_cen.outcome_code == M3_OUTCOME_RIGHT_CENSORED and t_cen.censor_cut == 16
+    assert t_cen.outcome_code == M3_OUTCOME_RIGHT_CENSORED and t_cen.censor_cut == cen_spec.window_ticks
 
-    let f_imp = m3_eval_fusion_control(1, 4, 1, 4, 18, 12, 1, 2, 18, 19, 1, 1)
-    let f_non = m3_eval_fusion_control(2, 4, 1, 4, 9, 12, 1, 2, 18, 18, 0, 0)
-    let c_ok = m3_eval_chain_link_control(3, 1, 6, 1, 2, 3, 24, 28, 24, 18, 1)
-    let c_bad = m3_eval_chain_link_control(4, 1, 6, 0, 2, 3, 24, 24, 12, 18, 1)
+    let f_imp = m3_load_fusion_control(bk_doc, bk_arr[0], 1)
+    let f_non = m3_load_fusion_control(bk_doc, bk_arr[1], 2)
+    let c_ok = m3_load_chain_link_control(bk_doc, bk_arr[2], 3)
+    let c_bad = m3_load_chain_link_control(bk_doc, bk_arr[3], 4)
     assert f_imp.rd_fuse == 9 and f_imp.s_residual == 6 and f_imp.x_shedding == 6
     assert f_imp.bookkeeping_fold_ok == 1 and f_imp.physical_formation_admitted == 0
     assert f_non.bookkeeping_fold_ok == 0 and f_non.physical_formation_admitted == 0
     assert c_ok.bookkeeping_link_ok == 1 and c_ok.physical_formation_admitted == 0
     assert c_bad.bookkeeping_link_ok == 0 and c_bad.physical_formation_admitted == 0
 
-    let csv1_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/constituent_atomic_handoff.csv", m3_render_constituent_csv(c_h1, c_h2, c_h3, c_li7), cfg.write_rows)
-    let csv2_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/h2_approach_contact_timeline.csv", m3_render_timeline_csv(tl_anti, tl_par), cfg.write_rows)
-    let csv3_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/diatomic_ensemble_paths.csv", m3_render_ens_paths_csv(e_h2, e_hd, e_lih), cfg.write_rows)
-    let csv4_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/diatomic_ensemble_summary.csv", m3_render_ens_summary_csv(e_h2, e_hd, e_lih), cfg.write_rows)
-    let csv5_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/fusion_and_chain_controls.csv", m3_render_controls_csv(t_one, t_noc, t_cen, f_imp, f_non, c_ok, c_bad), cfg.write_rows)
-    let csv6_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/molecular_case_registry_live.csv", m3_render_registry_csv(), cfg.write_rows)
+    let csv1_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/constituent_atomic_handoff.csv", m3_render_constituent_csv(c_h1, c_h2, c_h3, c_li7), cfg.write_rows, cfg.check_data)
+    let csv2_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/h2_approach_contact_timeline.csv", m3_render_timeline_csv(tl_anti, tl_par), cfg.write_rows, cfg.check_data)
+    let csv3_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/diatomic_ensemble_paths.csv", m3_render_ens_paths_csv(e_h2, h2_case.regime_ids, e_hd, hd_case.regime_ids, e_lih, lih_case.regime_ids), cfg.write_rows, cfg.check_data)
+    let csv4_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/diatomic_ensemble_summary.csv", m3_render_ens_summary_csv(e_h2, e_hd, e_lih), cfg.write_rows, cfg.check_data)
+    let csv5_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/fusion_and_chain_controls.csv", m3_render_controls_csv(t_one, t_noc, t_cen, f_imp, f_non, c_ok, c_bad), cfg.write_rows, cfg.check_data)
+    let csv6_sha = m3_sync_or_check_csv(cfg.root_dir, "manual3/data/cases/molecular_case_registry_live.csv", m3_render_registry_csv(), cfg.write_rows, cfg.check_data)
 
     let report_json = join_text([
         "{\n",
@@ -728,34 +1110,11 @@ dec main() -> num:
         "    ", json_kv_str("molecular_case_registry_live.csv", csv6_sha), "\n",
         "  },\n",
         "  \"ensembles\": {\n",
-        "    \"H2-two-center\": {",
-        json_kv_str("formation_disposition", m3_outcome_name(e_h2.formation_outcome_code)), ", ",
-        json_kv_str("mean_returns", m3_fmt_int_or_rat(e_h2.mean_returns)), ", ",
-        json_kv_str("mean_shed_antiparallel", m3_fmt_int_or_rat(e_h2.mean_shed_antiparallel)), ", ",
-        json_kv_str("mean_shed_events", m3_fmt_int_or_rat(e_h2.mean_shed_events)), ", ",
-        json_kv_str("mean_shed_parallel", m3_fmt_int_or_rat(e_h2.mean_shed_parallel)), ", ",
-        json_kv_raw("outer_certificate", "null"), ", ",
-        json_kv_str("p_contact_nonclosing", m3_fmt_rat_slash(e_h2.p_contact_nonclosing)), ", ",
-        json_kv_str("p_no_contact", m3_fmt_rat_slash(e_h2.p_no_contact)), ", ",
-        json_kv_str("p_outer_closure", m3_fmt_rat_slash(e_h2.p_outer_closure)), ", ",
-        json_kv_str("p_right_censored", m3_fmt_rat_slash(e_h2.p_right_censored)), ", ",
-        json_kv_num("rep_digest", e_h2.trials[0].digest_on),
-        "},\n",
-        "    \"HD-two-center\": {",
-        json_kv_str("formation_disposition", m3_outcome_name(e_hd.formation_outcome_code)), ", ",
-        json_kv_str("mean_returns", m3_fmt_int_or_rat(e_hd.mean_returns)), ", ",
-        json_kv_str("mean_shed_events", m3_fmt_int_or_rat(e_hd.mean_shed_events)), ", ",
-        json_kv_raw("outer_certificate", "null"), ", ",
-        json_kv_num("rep_digest", e_hd.trials[0].digest_on),
-        "},\n",
-        "    \"LiH-two-center\": {",
-        json_kv_str("formation_disposition", m3_outcome_name(e_lih.formation_outcome_code)), ", ",
-        json_kv_str("mean_returns", m3_fmt_int_or_rat(e_lih.mean_returns)), ", ",
-        json_kv_str("mean_shed_events", m3_fmt_int_or_rat(e_lih.mean_shed_events)), ", ",
-        json_kv_raw("outer_certificate", "null"), ", ",
-        json_kv_num("rep_digest", e_lih.trials[0].digest_on),
-        "}\n",
+        m3_render_species_json(e_h2, h2_case.regime_ids, h2_case.setup_sha256), ",\n",
+        m3_render_species_json(e_hd, hd_case.regime_ids, hd_case.setup_sha256), ",\n",
+        m3_render_species_json(e_lih, lih_case.regime_ids, lih_case.setup_sha256), "\n",
         "  },\n",
+        "  ", json_kv_num("observer_passivity_ensemble_draws", pass_cnt), ",\n",
         "  ", json_kv_num("observer_passivity_verified_runs", pass_cnt + 3), ",\n",
         "  ", json_kv_str("schema", M3_CLI_SCHEMA), ",\n",
         "  ", json_kv_str("status", "PASS"), ",\n",
@@ -769,3 +1128,11 @@ dec main() -> num:
     let _wr = select(cfg.has_report == 1, write_file(cfg.report_path, report_json), 0)
     let _out = write_stdout(report_json)
     0
+
+dec m3_check_foundation_pins(fb_path: [num]) -> num:
+    let fb_raw = read_file(fb_path)
+    let fb_doc = loads_zero_float(fb_raw)
+    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_aod_commit")) == M3_UPSTREAM_AOD_COMMIT
+    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_aod_dec_commit")) == M3_UPSTREAM_DEC_COMMIT
+    assert jreq_str(fb_doc, jobj_req(fb_doc, fb_doc.root, "upstream_manual2_commit")) == M3_UPSTREAM_MANUAL2_COMMIT
+    1

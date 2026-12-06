@@ -1,5 +1,11 @@
 {
+  "aod_checkout_kind": "git_checkout",
   "bootstrap_seed_elf64_sha256": "24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4",
+  "checkout_kind": "git_checkout",
+  "expected_upstream_aod_commit": "f16ab2b957bb45ad4f162ddfa889a8df19b46641",
+  "expected_upstream_aod_tree": "d03b495035d1f99eef96b9b47b92034b1f59a272",
+  "expected_upstream_manual2_commit": "035fb3be4b324f05881a969f7f2354ad0168603d",
+  "expected_upstream_manual2_tree": "8713c25b2fbbecb95da9d20aed502d0693056119",
   "frozen_main_file_count": 60,
   "frozen_main_files": {
     "CANONICAL_VERSION.txt": "561194a424495161236e85a72f99ccce44369e9f58ed95b4591ca8ff37332cb9",
@@ -23,7 +29,7 @@
     "figures_jpg/support_enclosure_retention.png": "d868abf47b42dbbe056cb92bb0163aa41e1901bdc25c18c50f8c8f180d7a97aa",
     "refs.bib": "39b6167100ce5c31c544ec65fdb6901f6abe44628fb44ad12eb448c396d7d8e9",
     "typst/appendices/A_fractal_address_bip_biz.typ": "28d9883a1898364ce3284983e3c395ec60eb665a2f479a1299c9688e3a72b33d",
-    "typst/appendices/B_curling_curls.typ": "8d9fe5e532480df27fab6a7521d9a48d1fe3f2d92199684c75438bc7282c3980",
+    "typst/appendices/B_curling_curls.typ": "cdb0c5a5e3b9270789bf5ab614166420a4195ee25b2c3ab03b94a61c5e7a4c8d",
     "typst/appendices/C_stochastic_crowning.typ": "fac320a60e8637a1957bf5f71a632b0e03ca91a455f60f5987b25d47aa308bd2",
     "typst/appendices/D_cycle_shedding_demonstration.typ": "338f44d0e93d5f0ece9337603904bd5fc5dacbf5892a99007c19193807ad35fd",
     "typst/appendices/E_glossary.typ": "1447959e3d008cab98296b56e661738c354bf30485f5120c01ed5f587ed55034",
@@ -34,7 +40,7 @@
     "typst/appendices/J_ao_field_fractal_properties.typ": "55912a2180b18144fa8eb3b580153d3fb42df122e0d66ce59da44de4d050c412",
     "typst/figure_inventory.json": "0e866e22c8d86fa26d8aaa54b90937d0136d99294fa287cecdd1a5bf69c214f1",
     "typst/lib/aod_plots.typ": "bf0aff2c8a71f5c7d707e4c007b41d2ab308c3193ebcad87533e142fc8504d33",
-    "typst/lib/aod_schema.typ": "8c104f8b0b031a1a032c7db2b117e3181caf2e2dffd11176671c4c9dc1812e1b",
+    "typst/lib/aod_schema.typ": "f09b8c8c33593660a6142cd249aec58eb1b2fd261016b7aa1f8a158cafa18853",
     "typst/lib/figures/main/all_scale_packet_kick_reflection.typ": "399646d99473136228cfd6f16cfe19f7129ba3998fb6de5d9392bbffeb7e09e5",
     "typst/lib/figures/main/closure_ladder.typ": "801895002a70e64b373712019cb33e920cc4fb652a4cc21190f22ef7a0abcc15",
     "typst/lib/figures/main/curl_to_duon_current_support.typ": "03df4c9a46b0a338ebbe21aedcd146bcda9477bc4503f34ba6b23e1e0edacdc9",
@@ -50,7 +56,7 @@
     "typst/lib/figures/main/sadar_boundary_relative_balance.typ": "892cb70c4d2ac9915cbf3ad43631284a655601f98b45db3653f7784b1437c8ee",
     "typst/lib/figures/main/scale_invariant_concentric_shells_r0_to_r3.typ": "a01f2381ef672c072aa9e970694e06e4d9b62f6d03418ceb7bd5341056121780",
     "typst/lib/figures/main/support_enclosure_retention.typ": "389fa90e2377edf9262bc1442f701fd72e4147a8d6c1c38a1589b81bae9ee2b5",
-    "typst/lib/main_registry.json": "9b8c8112f8a72d1745a7d0b0f1417fcf69a18cfa9f8d44498bc99d5b6dd85de4",
+    "typst/lib/main_registry.json": "36514dc4caa946c8cbf8cd0377555927409a1f4b619ebf90b45740ed80a701d0",
     "typst/main.typ": "fc8d4cb59c86b59f0a6ee6fe1b0ea968edcf00f2e84d05e2cfcfb25abf57db70",
     "typst/preamble.typ": "7a9c255c2411bc4bd3487be0196f10ac453eefa240f6c16095d426f210b4f112",
     "typst/sections/00_title.typ": "bc84ca2a2ec90cf6419661cccee913e9ffdf1cb04499348486f14cf811693b5a",
@@ -59,7 +65,7 @@
     "typst/sections/04_cut_running_fractal_tesseract.typ": "f7202c1aaa8d0c4ebee998985948fbbbf8e3ecbb879a5eeb3a43b52cc7a4c6f5",
     "typst/sections/05_curl_closure_duon_current.typ": "a082424f0c0ddc25e332b7853a59f39eab6308151c7577b2af47d6f6f9877e5a",
     "typst/sections/06_field.typ": "b446b4f97b8450a4b81f39e45de6c2eefd5edf325187262250f9eaeb3595f2e1",
-    "typst/sections/06_wave_state_relational_time.typ": "69dd14313e2e2767674682d2d2410500b00149fef4b955e7c39f82b7c67a703a",
+    "typst/sections/06_wave_state_relational_time.typ": "03038a82f779d5ad0cff248e178163b973f17d4fb66108a8db7ce3c745227007",
     "typst/sections/07_cell_measures_mappings.typ": "e3f922a7396ddcdf51f4d5e445c33a50a9d11ebb17989542628bd869fde9ee4e",
     "typst/sections/08_awareness_learning_mindfulness.typ": "0332a36c4f192a95a882cb8f1b7a043761378bc3680a41f05736c51bc0837fac"
   },
@@ -85,7 +91,7 @@
     "figures_jpg/support_enclosure_retention.png": "396e9320f9b1b59c1986a59fc5c1e801d2476329",
     "refs.bib": "e5339c327c44da46a5f276703852583cef283709",
     "typst/appendices/A_fractal_address_bip_biz.typ": "54b8d5135b4d6f1465bf6581c6e9f06a247d3892",
-    "typst/appendices/B_curling_curls.typ": "7e154dd357508154b72d947f7eb1258ac84c5660",
+    "typst/appendices/B_curling_curls.typ": "27a8d750cbeba71cf6357a7b5362aa49c0897c4d",
     "typst/appendices/C_stochastic_crowning.typ": "e557723c7997a5735778bc5fd32fe7e7260b490c",
     "typst/appendices/D_cycle_shedding_demonstration.typ": "6dbfe0191ab2d566bee5902f830725ebbbf840bd",
     "typst/appendices/E_glossary.typ": "36a03dc565ccfa7a26a7ff67b91ec5dc3c484a36",
@@ -96,7 +102,7 @@
     "typst/appendices/J_ao_field_fractal_properties.typ": "11c5eda8fd23aedbff9238af63b97ffd5bfbe4e2",
     "typst/figure_inventory.json": "b6f691d4c466606ccf66a42bbaadd6b10645c61d",
     "typst/lib/aod_plots.typ": "415c007f76821a6656261dbe3d09aa4acfb0eb0b",
-    "typst/lib/aod_schema.typ": "33ccb8f949e86e8c3deae07233822b316bae71ed",
+    "typst/lib/aod_schema.typ": "6d6c2180511d5dbc06664560bc0d093c14200317",
     "typst/lib/figures/main/all_scale_packet_kick_reflection.typ": "5cf5e646f382ddc482bc047648b6d629b446680b",
     "typst/lib/figures/main/closure_ladder.typ": "db38fdf91480e33ecd640564cec38ca1c54bd28d",
     "typst/lib/figures/main/curl_to_duon_current_support.typ": "f3a72f4ffc4909a5da438b8ffb98a056c7bc13f2",
@@ -112,7 +118,7 @@
     "typst/lib/figures/main/sadar_boundary_relative_balance.typ": "43227a5b45c91ca18f8db658485d6f14e024df13",
     "typst/lib/figures/main/scale_invariant_concentric_shells_r0_to_r3.typ": "144dc8925d130785af61c620504abbf017653983",
     "typst/lib/figures/main/support_enclosure_retention.typ": "514be76319a5f7246e59ca2c4e6c278ddad74f05",
-    "typst/lib/main_registry.json": "9cea5ac30c14fbba1e9ac179e711525908830b5d",
+    "typst/lib/main_registry.json": "adc76c9c325fc0b426684736a39c8704ea372af3",
     "typst/main.typ": "faf73dea4bb2c4f31c7494444868ac6aea215ad0",
     "typst/preamble.typ": "07e1386960945f06fb6af6a7f6403a5644cd4751",
     "typst/sections/00_title.typ": "4d1292ba21c09ff71e9a7728508bc416354bceca",
@@ -121,26 +127,27 @@
     "typst/sections/04_cut_running_fractal_tesseract.typ": "e3c88156d8d768149076a898e114ade7c8938014",
     "typst/sections/05_curl_closure_duon_current.typ": "d07e250a8f86177493db5b389ce92e0e900645a0",
     "typst/sections/06_field.typ": "3010bfec9557b364de53036a75476b847d992d3b",
-    "typst/sections/06_wave_state_relational_time.typ": "98f769a077a4c48bf1e1c1557ed38cd4236ebb2f",
+    "typst/sections/06_wave_state_relational_time.typ": "d0a09a27f8d0bd1c830f5f0ffda174768f59d0e6",
     "typst/sections/07_cell_measures_mappings.typ": "37b3c457006918e9eabb82c12049c60974b6c318",
     "typst/sections/08_awareness_learning_mindfulness.typ": "aa25c08221711d217bcc4834ae9f92850ba5e78b"
   },
+  "manual2_checkout_kind": "git_checkout",
   "manual2_constituent_file_count": 5,
   "manual2_constituent_files": {
     "manual2/data/m1/companion_and_target_isotopes.csv": {
-      "bytes": 2253,
-      "git_blob": "277ac5ebbd1a8d9045962477d43b3753eca6b5c9",
-      "sha256": "3b6c4e062e7831d2d95e8b723ce4f81c6e060e650cf68200d237f0e628ab27b5"
+      "bytes": 2335,
+      "git_blob": "6c4769e9542cce2c033b08d1f3096eac7b524974",
+      "sha256": "fa4766d7c1578826ee30bdc2e3234b6edfc297c382bcf97128d3ee05cd78a273"
     },
     "manual2/data/m1/elements_1_118_primary_ledger.csv": {
-      "bytes": 46201,
-      "git_blob": "3dea67008877689fe46c277bf226c45f92cb1504",
-      "sha256": "0342115e393ff95d63f30f02d04dbeeba9c316ae430dde08b4116955f3c1e9ba"
+      "bytes": 48456,
+      "git_blob": "3336b0ccdb306930d896c7dcb75be74064d60e26",
+      "sha256": "94c8735360f1b2ced1a33c0ca7a4e3008e6db134bf07606fa31b72b9959e6a3f"
     },
     "manual2/data/m1/matter1_engine_report.json": {
-      "bytes": 6949,
-      "git_blob": "88a492269bb50740e3b2cef986461edeaa809233",
-      "sha256": "e522ce0ce7fda2208f17db99b66a13f80f495827cc76d6c971c2fce70b37d64f"
+      "bytes": 7525,
+      "git_blob": "d991141acb6b3e4cf43104b2e270b045b6ac625f",
+      "sha256": "473751ae18b353af7a5e10fc4c834758b522dde61d5fa451d21a9e7822fe4eb5"
     },
     "manual2/dec/05_coupled_pilots_and_countermodel.dec": {
       "bytes": 2034,
@@ -148,9 +155,9 @@
       "sha256": "dd4fdd645c6fa5c5c11ea44617639e11f4ba438c67610f51a97cbc56c612a4f1"
     },
     "manual2/dec/calculus.dec": {
-      "bytes": 83393,
-      "git_blob": "0cd6c00cde85e10eae31e1174c68aa5241f14376",
-      "sha256": "ce820907939c262a896f7f8d7b7688935c7db7dfd3567768df99a953c12a8fcc"
+      "bytes": 90301,
+      "git_blob": "415f922c59e03f37163bb59165bb54b164fa8ccb",
+      "sha256": "ed40e1a8c1e8f8cebbe8abed7945097319c06f645b510426fbf7e5d5cb81e503"
     }
   },
   "manual2_constituent_rows": {
@@ -163,7 +170,9 @@
       "pi_bound": 4,
       "pi_core": 30,
       "rd_core_min": 61,
-      "row_sha256": "25ec6c1a6fe0e821869ef43af8be4bfc79ec9583bd83c32b3470102e1559309b",
+      "row_sha256": "ef0bbc19697fe7bef12497d0f7980757c50b0482ad4e9d9d22c14d8b6a908177",
+      "shorthand_compact": "1",
+      "shorthand_full": "1;0;1:6",
       "source": "manual2/data/m1/elements_1_118_primary_ledger.csv#z=1",
       "z": 1
     },
@@ -175,7 +184,8 @@
       "mass_a": 2,
       "outer_seat_frac": "1/6",
       "record_role": "executed_binary_fuse_companion",
-      "row_sha256": "9c69cefb311036d63cd032c9a7fb73ffc66352972f884bc313e4a8b2a74082e3",
+      "row_sha256": "c2f9ca6a10a0d292af7b520225e73656e20509239e1057495973d0f5f683b482",
+      "shorthand_compact": "1;1",
       "source": "manual2/data/m1/companion_and_target_isotopes.csv#isotope_id=H-2",
       "z": 1
     },
@@ -187,7 +197,8 @@
       "mass_a": 3,
       "outer_seat_frac": "1/6",
       "record_role": "executed_beta_parent_companion",
-      "row_sha256": "af6f07118d514e1e897bedc9e2266941019f461157e29260e370b04e9cd8e22e",
+      "row_sha256": "32cf7f072cadf66029506e45db2f931dd6388046b7c2fb8c4413414a0a00354e",
+      "shorthand_compact": "1;2",
       "source": "manual2/data/m1/companion_and_target_isotopes.csv#isotope_id=H-3",
       "z": 1
     },
@@ -202,28 +213,34 @@
       "pi_core": 362,
       "rd_core_min": 363,
       "rd_core_tree": 368,
-      "row_sha256": "b64b2c207347dd4160672234bf98cfdc5c30af19698f80247e358869670f6929",
+      "row_sha256": "f64e16dcbfa2f628d8376cdac5f35bdc8f1fa9336cf2cd2a98a7e4810e44885a",
+      "shorthand_compact": "3;4",
+      "shorthand_full": "3;4;3:6",
       "source": "manual2/data/m1/elements_1_118_primary_ledger.csv#z=3",
       "z": 3
     }
   },
-  "schema": "aod.manual3.foundation-binding.v1",
-  "upstream_aod_commit": "76e5f2cdef620f77adf6ee16fb292d0a30a3b9d6",
+  "observed_upstream_aod_commit": "f16ab2b957bb45ad4f162ddfa889a8df19b46641",
+  "observed_upstream_aod_tree": "d03b495035d1f99eef96b9b47b92034b1f59a272",
+  "observed_upstream_manual2_commit": "035fb3be4b324f05881a969f7f2354ad0168603d",
+  "observed_upstream_manual2_tree": "8713c25b2fbbecb95da9d20aed502d0693056119",
+  "schema": "aod.manual3.foundation-binding.v2",
+  "upstream_aod_commit": "f16ab2b957bb45ad4f162ddfa889a8df19b46641",
   "upstream_aod_dec_commit": "f8a01dd9e990ddb3d8339914828467b16ff2b46f",
   "upstream_aod_dec_repository": "https://github.com/rpoyau/aod-dec",
   "upstream_aod_dec_tree": "05435fb595957fb8eeaa48c56281e74b3d9688d2",
-  "upstream_aod_main_sources_sha256": "a52866c38df541a81b13103304ed881b96ecdb510237c299e14be8682e77689f",
+  "upstream_aod_main_sources_sha256": "edd0a2b374e4d2345b929272e02ed3b867dce1d8d4061cbbceff3b06d32c9df9",
   "upstream_aod_repository": "https://github.com/rpoyau/aod",
-  "upstream_aod_selfhost_dec_sha256": "6d29cc94e544d375774e91bc724b6216b8e0e0f819b74f969329680bae4c05c5",
-  "upstream_aod_tree": "d9cebda751cc046d2e872cfa58e84537ef8a9583",
+  "upstream_aod_selfhost_dec_sha256": "07aaa1b219ed502cd44749df47a0cda37d50474988f07063a5914ee62b9d4b4d",
+  "upstream_aod_tree": "d03b495035d1f99eef96b9b47b92034b1f59a272",
   "upstream_dec_file_count": 22,
   "upstream_dec_files": {
     "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
     "dec/README.md": "8850ff8fb76c2f9edcf133f4fca8fb2de51fa4514d21234a516e4e59e3027f56",
     "dec/bootstrap.sh": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280",
-    "dec/src/dec.dec": "2cab0b6dcdb49273418906205754bea4af610d4d5c4bc245ad74fd17f3c57620",
+    "dec/src/dec.dec": "a576ec8cf04fb6cb270b289ce9423f5520c146dec96a458800dc9459e513cddb",
     "dec/stdlib/chamber.dec": "0699c6c5ef4998c8130f59072696fd9d8de5f060e1a7f6a42435f6664715ac29",
-    "dec/stdlib/cluster_sadar.dec": "93a5c34fcbd492c55348f03a38b87037dd3c5fb1e2c29bd077cffeb0b12e2018",
+    "dec/stdlib/cluster_sadar.dec": "b05ee4f8437f82b7163598217244a012269d419b2a46b0a1d0bf0d35eb3e6bce",
     "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
     "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
     "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",
@@ -238,16 +255,16 @@
     "dec/tools/dec_docgen.dec": "df9a07519a5d74c52fc697e7e7efda390c94cd942190a33038702db827403271",
     "dec/tools/dec_fmt.dec": "652aa2936689813578854d9b550e2e903cfb309ac4776079802a9065c2ca8ff8",
     "dec/tools/dec_manual_data.dec": "17bc8a15e7e27399dc8c540dc9298e82636686f8193721570f9089d01207b1a0",
-    "dec/tools/dec_manual_verify.dec": "02619c977c353de4e4b82740e6bcc78e509e04c1674da0bc2109827218942c59",
+    "dec/tools/dec_manual_verify.dec": "9a66f99c1f53561f080d5e98da2adbd179576ac0ac2329051bf981b4c58823aa",
     "dec/tools/dec_net_daemon.dec": "14f2b9ce2ec6538cf39cf8c62d7b9e82939ea66e444b7a55681b8dddbe6c320a"
   },
   "upstream_dec_git_blobs": {
     "dec/BOOTSTRAP_SEED.json": "28199875a065711753a4e424415797af83cf8aec",
     "dec/README.md": "b52363c5ffe20c8453e8c7cf635fd110b69e761c",
     "dec/bootstrap.sh": "704a04a1d8a523bb8f3276a42062eb3f61b11fbe",
-    "dec/src/dec.dec": "2c68fe3bfbd8d6f97bba4254b298eb83a04bbb83",
+    "dec/src/dec.dec": "ab6ae34fa0fd09083fde1acecd569139807dd9e9",
     "dec/stdlib/chamber.dec": "285f42fa58a16a537bdc0d97a6fd6de37000dc84",
-    "dec/stdlib/cluster_sadar.dec": "4794cd3652ab2c5c68e46b1e97060e0f2d8686c7",
+    "dec/stdlib/cluster_sadar.dec": "2e186cf06c3c305e3f47bcf414c9188c22dda5a2",
     "dec/stdlib/csv.dec": "c0bf46bbc8cb278fd9217a218d602eb77f41482f",
     "dec/stdlib/cyclotomic.dec": "18406faadd04dc0ab5a2c3491114680085ca95f6",
     "dec/stdlib/json.dec": "8da955e05dffcc897d134a38a4851da373067c89",
@@ -262,10 +279,10 @@
     "dec/tools/dec_docgen.dec": "da7dc4dd8f810c152abfa3d877b16b03f6c57dbe",
     "dec/tools/dec_fmt.dec": "3ff086f467f495d2a53ac2d7e2f0c6505857c134",
     "dec/tools/dec_manual_data.dec": "8bed70f46f42734c6b9e6bbc1d60243bb15527d4",
-    "dec/tools/dec_manual_verify.dec": "67ce959dfabb3f149fe2bc8cbc65f46417e78988",
+    "dec/tools/dec_manual_verify.dec": "5735dcb2783d21adb83cfa70adb819e41ddeb5a9",
     "dec/tools/dec_net_daemon.dec": "5173db6db7fa36021a1bf424446fa7911231c3a6"
   },
-  "upstream_manual2_commit": "fc12ebd4e8f4cbb7b6ed402c8f7918993c0ced7e",
+  "upstream_manual2_commit": "035fb3be4b324f05881a969f7f2354ad0168603d",
   "upstream_manual2_repository": "https://github.com/rpoyau/aod-manual-volume-2",
-  "upstream_manual2_tree": "1ef20d3d6d7deacf9830c23b96437aa2abd2fe44"
+  "upstream_manual2_tree": "8713c25b2fbbecb95da9d20aed502d0693056119"
 }

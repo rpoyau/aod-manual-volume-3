@@ -3,9 +3,11 @@
 
 Reads ONLY the declarative JSON case specifications under `manual3/data/cases/*.json` during
 ensemble evaluation (zero reads of `.dec` sources or native outputs), computes exact
-`sympy.Rational` outcome masses and moments across all 16 preparation draws per diatomic
-species (`H2-two-center`, `HD-two-center`, `LiH-two-center`), and optionally cross-checks
-exact per-draw state digests and rational moments against `manual3-engine` outputs.
+`sympy.Rational` outcome masses and moments across all declared preparation draws per diatomic
+species (`H2-two-center`, `HD-two-center`, `LiH-two-center`), explicitly diagnoses any
+unsupported declaration field, distinguishes disabled formation detection from an empirical
+frequency of zero, and optionally cross-checks exact per-draw keyed records against
+`manual3-engine` CSVs and `--report` JSON.
 """
 from __future__ import annotations
 
@@ -23,12 +25,114 @@ from sympy import Rational
 
 ROOT = Path(__file__).resolve().parents[2]
 DIGEST_MOD = 1000000000000000003
+DISABLED_DETECTOR_STATE = "disabled_pending_shared_support_and_independent_outer_closure"
 
 SUPPORT_TABLE = {
     "dimon_126": {"inner": 1, "mid": 2, "outer": 6, "pi": 4, "rd1": 9, "c_close": 12},
     "proton_336": {"inner": 3, "mid": 3, "outer": 6, "pi": 30, "rd1": 61, "c_close": 24},
     "neutron_346": {"inner": 3, "mid": 4, "outer": 6, "pi": 68, "rd1": 137, "c_close": 36},
 }
+
+ALLOWED_CASE_KEYS = frozenset(
+    {
+        "acceptance_id",
+        "anticipated_falsifier",
+        "case_id",
+        "censoring_rule",
+        "ensemble_declaration",
+        "formation_requires",
+        "observation_map",
+        "permitted_outcomes",
+        "prerequisites",
+        "proposed_neutral_instances",
+        "sandbox_chamber_preparation",
+        "schema",
+        "shared_channel_hypothesis",
+    }
+)
+
+ALLOWED_PREP_KEYS = frozenset(
+    {
+        "b_contact_box",
+        "b_contact_outward_sign",
+        "b_contact_sensor_id",
+        "b_outer_box",
+        "b_outer_sensor_id",
+        "box_bounds",
+        "carrier_left",
+        "carrier_right",
+        "clock_period",
+        "contact_radius",
+        "driver_ref",
+        "inclusion_convention",
+        "window_ticks",
+    }
+)
+
+ALLOWED_CARRIER_KEYS = frozenset(
+    {
+        "carrier_id",
+        "hinge_after",
+        "polarity",
+        "seed",
+        "shells",
+        "support_form",
+        "vx",
+        "x",
+        "y",
+        "z",
+    }
+)
+
+ALLOWED_ENSEMBLE_KEYS = frozenset(
+    {
+        "draw_count",
+        "draw_weight_pairs",
+        "path_weight_pair",
+        "polarity_pairs",
+        "regimes",
+        "seed_pairs",
+    }
+)
+
+ALLOWED_REGIME_KEYS = frozenset(
+    {
+        "regime_id",
+        "vx_left",
+        "vx_right",
+        "window_ticks",
+        "x_left",
+        "x_right",
+    }
+)
+
+
+def _assert_allowed_keys(obj: object, allowed: frozenset[str], ctx: str) -> dict:
+    if not isinstance(obj, dict):
+        raise ValueError(f"{ctx}: expected JSON object, got {type(obj).__name__}")
+    extra = sorted(set(obj.keys()) - allowed)
+    if extra:
+        raise ValueError(f"{ctx}: unsupported field(s): {extra}")
+    return obj
+
+
+def _req_strict_int(val: object, ctx: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"{ctx}: expected exact integer, got {val!r}")
+    return val
+
+
+def _parse_rat_pair(pair: object, ctx: str) -> Rational:
+    if not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(x, str) for x in pair):
+        raise ValueError(f"{ctx}: expected [num_str, den_str] rational pair, got {pair!r}")
+    num_v = int(pair[0])
+    den_v = int(pair[1])
+    if den_v <= 0:
+        raise ValueError(f"{ctx}: denominator must be > 0, got {den_v}")
+    q = Rational(num_v, den_v)
+    if q <= 0:
+        raise ValueError(f"{ctx}: weight must be > 0, got {q}")
+    return q
 
 
 def fmt_rat(q: Rational, force_slash: bool = False) -> str:
@@ -111,27 +215,39 @@ def simulate_two_carrier_trial(
     left_spec: dict,
     right_spec: dict,
 ) -> dict:
+    if window_ticks < 1:
+        raise ValueError(f"window_ticks must be >= 1, got {window_ticks}")
+
     def init_c(sp: dict) -> dict:
+        if sp["support_form"] not in SUPPORT_TABLE:
+            raise ValueError(f"Unsupported support_form: {sp['support_form']!r}")
         sup = SUPPORT_TABLE[sp["support_form"]]
+        pol = _req_strict_int(sp["polarity"], "carrier.polarity")
+        if pol not in (-1, 1):
+            raise ValueError(f"Carrier polarity must be in {{-1, +1}}, got {pol}")
         return {
-            "id": int(sp["carrier_id"]),
-            "pos": (int(sp["x"]), int(sp["y"]), int(sp["z"])),
-            "vel": (int(sp["vx"]), 0, 0),
+            "id": _req_strict_int(sp["carrier_id"], "carrier.carrier_id"),
+            "pos": (
+                _req_strict_int(sp["x"], "carrier.x"),
+                _req_strict_int(sp["y"], "carrier.y"),
+                _req_strict_int(sp["z"], "carrier.z"),
+            ),
+            "vel": (_req_strict_int(sp["vx"], "carrier.vx"), 0, 0),
             "support": sup,
-            "shells": int(sp["shells"]),
+            "shells": _req_strict_int(sp["shells"], "carrier.shells"),
             "q4": 0,
             "incoming_axis": -1,
             "has_hinged": 0,
             "outbound_steps": 0,
-            "hinge_after": int(sp["hinge_after"]),
-            "polarity": int(sp["polarity"]),
+            "hinge_after": _req_strict_int(sp["hinge_after"], "carrier.hinge_after"),
+            "polarity": pol,
             "pressure": 0,
             "returns": 0,
             "hinges": 0,
             "shed_events": 0,
             "wavelets": 0,
             "nonmono_steps": 0,
-            "seed": int(sp["seed"]),
+            "seed": _req_strict_int(sp["seed"], "carrier.seed"),
         }
 
     carriers = [init_c(left_spec), init_c(right_spec)]
@@ -187,7 +303,9 @@ def simulate_two_carrier_trial(
                 "q4": nxt_q4,
                 "incoming_axis": -1 if (do_hinge or closes) else nxt_axis,
                 "has_hinged": 1 if do_hinge else (0 if closes else c["has_hinged"]),
-                "outbound_steps": 0 if closes else (c["outbound_steps"] if (do_hinge or c["has_hinged"] == 1) else c["outbound_steps"] + 1),
+                "outbound_steps": (
+                    0 if closes else (c["outbound_steps"] if (do_hinge or c["has_hinged"] == 1) else c["outbound_steps"] + 1)
+                ),
                 "hinge_after": c["hinge_after"],
                 "polarity": next_pol,
                 "pressure": p_next,
@@ -240,11 +358,13 @@ def simulate_two_carrier_trial(
     return {
         "censor_cut": window_ticks if outcome == "right_censored" else None,
         "digest": digest,
+        "formation_detector_state": DISABLED_DETECTOR_STATE,
         "inward_count": bc_in,
         "one_center_only_12": (l12 + r12) == 1,
         "outer_certificate": None,
         "outward_count": bc_out,
         "resonant_contacts": resonant_contacts,
+        "shared_12_channel_reached": 0,
         "shared_12_observed": False,
         "signed_net_flux": bc_out - bc_in,
         "total_returns": totals["returns"],
@@ -253,26 +373,80 @@ def simulate_two_carrier_trial(
     }
 
 
+def _parse_ensemble_weights(ens: dict, case_id: str, draw_count: int) -> list[Rational]:
+    has_pwp = "path_weight_pair" in ens
+    has_dwp = "draw_weight_pairs" in ens
+    if has_pwp == has_dwp:
+        raise ValueError(
+            f"{case_id}.ensemble_declaration must supply exactly one of path_weight_pair or draw_weight_pairs"
+        )
+    if has_pwp:
+        w = _parse_rat_pair(ens["path_weight_pair"], f"{case_id}.path_weight_pair")
+        weights = [w] * draw_count
+    else:
+        raw_dwp = ens["draw_weight_pairs"]
+        if not isinstance(raw_dwp, list) or len(raw_dwp) != draw_count:
+            raise ValueError(f"{case_id}: len(draw_weight_pairs) != draw_count")
+        weights = [_parse_rat_pair(p, f"{case_id}.draw_weight_pairs[{i}]") for i, p in enumerate(raw_dwp)]
+    if sum(weights, Rational(0)) != Rational(1):
+        raise ValueError(f"{case_id}: ensemble weights sum to {sum(weights, Rational(0))}, expected 1")
+    return weights
+
+
 def evaluate_case_ensemble(case_path: Path) -> dict:
     raw_bytes = case_path.read_bytes()
     setup_sha256 = hashlib.sha256(raw_bytes).hexdigest()
     doc = json.loads(raw_bytes.decode("utf-8"))
 
-    case_id = doc["case_id"]
-    prep = doc["sandbox_chamber_preparation"]
-    ens = doc["ensemble_declaration"]
-    w_num, w_den = ens["path_weight_pair"]
-    path_w = Rational(int(w_num), int(w_den))
+    case_id = doc.get("case_id", case_path.stem)
+    _assert_allowed_keys(doc, ALLOWED_CASE_KEYS, str(case_id))
+    prep = _assert_allowed_keys(doc["sandbox_chamber_preparation"], ALLOWED_PREP_KEYS, f"{case_id}.sandbox_chamber_preparation")
+    _assert_allowed_keys(prep["carrier_left"], ALLOWED_CARRIER_KEYS, f"{case_id}.carrier_left")
+    _assert_allowed_keys(prep["carrier_right"], ALLOWED_CARRIER_KEYS, f"{case_id}.carrier_right")
+    ens = _assert_allowed_keys(doc["ensemble_declaration"], ALLOWED_ENSEMBLE_KEYS, f"{case_id}.ensemble_declaration")
+
+    draw_count = _req_strict_int(ens["draw_count"], f"{case_id}.draw_count")
+    if draw_count < 1:
+        raise ValueError(f"{case_id}: draw_count must be >= 1")
     regimes = ens["regimes"]
     pol_pairs = ens["polarity_pairs"]
     seed_pairs = ens["seed_pairs"]
-
-    if len(regimes) * len(pol_pairs) * len(seed_pairs) != int(ens["draw_count"]):
+    if not isinstance(regimes, list) or not isinstance(pol_pairs, list) or not isinstance(seed_pairs, list):
+        raise ValueError(f"{case_id}: regimes, polarity_pairs, and seed_pairs must be JSON arrays")
+    if len(regimes) < 1 or len(pol_pairs) < 1 or len(seed_pairs) < 1:
+        raise ValueError(f"{case_id}: regimes, polarity_pairs, and seed_pairs must be non-empty")
+    if len(regimes) * len(pol_pairs) * len(seed_pairs) != draw_count:
         raise ValueError(f"{case_id}: ensemble grid size != draw_count")
+
+    for r_idx, reg in enumerate(regimes):
+        _assert_allowed_keys(reg, ALLOWED_REGIME_KEYS, f"{case_id}.ensemble_declaration.regimes[{r_idx}]")
+        if not isinstance(reg.get("regime_id"), str) or not reg["regime_id"]:
+            raise ValueError(f"{case_id}: empty regime_id at index {r_idx}")
+        wt = _req_strict_int(reg["window_ticks"], f"{case_id}.regimes[{r_idx}].window_ticks")
+        if wt < 1:
+            raise ValueError(f"{case_id}: nonpositive window_ticks {wt} at regime {r_idx}")
+
+    for p_idx, pp in enumerate(pol_pairs):
+        if not isinstance(pp, list) or len(pp) != 2:
+            raise ValueError(f"{case_id}: polarity_pairs[{p_idx}] must have length 2")
+        pl = _req_strict_int(pp[0], f"{case_id}.polarity_pairs[{p_idx}][0]")
+        pr = _req_strict_int(pp[1], f"{case_id}.polarity_pairs[{p_idx}][1]")
+        if pl not in (-1, 1) or pr not in (-1, 1):
+            raise ValueError(f"{case_id}: polarity_pairs[{p_idx}] entries must be in {{-1, +1}}")
+
+    for s_idx, sp in enumerate(seed_pairs):
+        if not isinstance(sp, list) or len(sp) != 2:
+            raise ValueError(f"{case_id}: seed_pairs[{s_idx}] must have length 2")
+        _req_strict_int(sp[0], f"{case_id}.seed_pairs[{s_idx}][0]")
+        _req_strict_int(sp[1], f"{case_id}.seed_pairs[{s_idx}][1]")
+
+    weights = _parse_ensemble_weights(ens, case_id, draw_count)
 
     draws = []
     draw_idx = 0
     w_sum = Rational(0)
+    w_anti = Rational(0)
+    w_par = Rational(0)
     bins = {
         "no_contact_in_window": Rational(0),
         "contact_without_certified_closure": Rational(0),
@@ -284,15 +458,15 @@ def evaluate_case_ensemble(case_path: Path) -> dict:
     mean_out = Rational(0)
     mean_flux = Rational(0)
     mean_res = Rational(0)
-    mean_res_anti = Rational(0)
-    mean_res_par = Rational(0)
+    res_anti_num = Rational(0)
+    res_par_num = Rational(0)
     mean_ret = Rational(0)
     mean_shd = Rational(0)
-    w_half = Rational(1, int(ens["draw_count"]) // 2)
 
     for reg in regimes:
-        for pol_idx, (pl, pr) in enumerate(pol_pairs):
+        for pl, pr in pol_pairs:
             for sl, sr in seed_pairs:
+                path_w = weights[draw_idx]
                 l_sp = dict(prep["carrier_left"])
                 r_sp = dict(prep["carrier_right"])
                 l_sp.update(x=reg["x_left"], vx=reg["vx_left"], polarity=pl, seed=sl)
@@ -315,23 +489,31 @@ def evaluate_case_ensemble(case_path: Path) -> dict:
                 mean_res += path_w * sim["resonant_contacts"]
                 mean_ret += path_w * sim["total_returns"]
                 mean_shd += path_w * sim["total_shed_events"]
-                if pol_idx == 0:
-                    mean_res_anti += w_half * sim["resonant_contacts"]
-                else:
-                    mean_res_par += w_half * sim["resonant_contacts"]
+                if pl * pr == -1:
+                    w_anti += path_w
+                    res_anti_num += path_w * sim["resonant_contacts"]
+                elif pl * pr == 1:
+                    w_par += path_w
+                    res_par_num += path_w * sim["resonant_contacts"]
 
                 draws.append(
                     {
                         "case_id": case_id,
                         "digest": sim["digest"],
                         "draw_idx": draw_idx,
+                        "formation_detector_state": sim["formation_detector_state"],
                         "inward_count": sim["inward_count"],
+                        "outcome": sim["window_outcome"],
                         "outward_count": sim["outward_count"],
+                        "polarities": [pl, pr],
                         "polarity_pair": f"({pl:+d},{pr:+d})",
                         "prep_regime": reg["regime_id"],
+                        "regime": reg["regime_id"],
                         "resonant_contacts": sim["resonant_contacts"],
                         "row_id": f"{case_id}#d{draw_idx}",
                         "seed_pair": f"({sl},{sr})",
+                        "seeds": [sl, sr],
+                        "shared_12_channel_reached": sim["shared_12_channel_reached"],
                         "signed_net_flux": sim["signed_net_flux"],
                         "total_returns": sim["total_returns"],
                         "total_shed_events": sim["total_shed_events"],
@@ -347,12 +529,16 @@ def evaluate_case_ensemble(case_path: Path) -> dict:
     if sum(bins.values()) != Rational(1):
         raise ValueError(f"{case_id}: outcome bin probabilities do not sum to 1")
 
+    mean_res_anti = (res_anti_num / w_anti) if w_anti > 0 else Rational(0)
+    mean_res_par = (res_par_num / w_par) if w_par > 0 else Rational(0)
+
     has_atomic_certs = all(
         inst.get("required_atomic_certificate_ref") is not None for inst in doc["proposed_neutral_instances"]
     )
+    detector_enabled = all(d["formation_detector_state"] != DISABLED_DETECTOR_STATE for d in draws)
     formation_disposition = (
         "witnessed_outer_closure"
-        if (has_atomic_certs and bins["witnessed_outer_closure"] > 0)
+        if (detector_enabled and has_atomic_certs and bins["witnessed_outer_closure"] > 0)
         else "missing_premise"
     )
 
@@ -360,6 +546,8 @@ def evaluate_case_ensemble(case_path: Path) -> dict:
         "case_id": case_id,
         "draw_count": len(draws),
         "draws": draws,
+        "empirical_formation_frequency": None,
+        "formation_detector_state": DISABLED_DETECTOR_STATE,
         "formation_disposition": formation_disposition,
         "mean_inward": fmt_rat(mean_in),
         "mean_outward": fmt_rat(mean_out),
@@ -372,7 +560,16 @@ def evaluate_case_ensemble(case_path: Path) -> dict:
         "method": "exact_finite_enumeration_sympy_rational",
         "outcome_bins": {k: fmt_rat(v, force_slash=True) for k, v in bins.items()},
         "outer_certificate": None,
+        "outer_closure_detector_state": "disabled_no_independent_joint_closure_detector",
         "setup_sha256": setup_sha256,
+        "shared_support_premise_state": "disabled_distinct_carrier_ids",
+        "supported_observables": [
+            "b_contact_inward_outward_flux",
+            "b_outer_right_censoring",
+            "chiral_resonant_contacts",
+            "individual_q4_returns_and_shedding",
+            "observer_on_off_passivity",
+        ],
     }
 
 
@@ -420,7 +617,7 @@ def evaluate_all(root: Path) -> dict:
             "window_controls": sub_results,
         },
         "producer": "manual3/evidence/analyze_molecular_ensemble.py",
-        "schema": "aod.manual3.sympy_ensemble.report.v1",
+        "schema": "aod.manual3.sympy_ensemble.report.v2",
         "species": species,
         "status": "PASS",
     }
@@ -450,6 +647,7 @@ def verify_against_native_csvs(root: Path, report: dict) -> dict:
             (cdata["mean_res_parallel"], nr["mean_res_parallel"], "mean_res_parallel"),
             (cdata["mean_returns"], nr["mean_returns"], "mean_returns"),
             (cdata["mean_shed_events"], nr["mean_shed_events"], "mean_shed_events"),
+            (cdata["formation_detector_state"], nr["formation_detector_state"], "formation_detector_state"),
             (cdata["formation_disposition"], nr["formation_disposition"], "formation_disposition"),
         ]
         for sym_v, nat_v, col in checks:
@@ -460,16 +658,43 @@ def verify_against_native_csvs(root: Path, report: dict) -> dict:
             if (
                 int(pr["state_digest"]) != d["digest"]
                 or pr["window_outcome"] != d["window_outcome"]
+                or pr["formation_detector_state"] != d["formation_detector_state"]
+                or pr["prep_regime"] != d["prep_regime"]
+                or pr["polarity_pair"] != d["polarity_pair"]
+                or pr["seed_pair"] != d["seed_pair"]
+                or pr["weight_rat"] != d["weight_rat"]
+                or int(pr["window_ticks"]) != d["window_ticks"]
                 or int(pr["inward_count"]) != d["inward_count"]
                 or int(pr["outward_count"]) != d["outward_count"]
+                or int(pr["signed_net_flux"]) != d["signed_net_flux"]
                 or int(pr["resonant_contacts"]) != d["resonant_contacts"]
                 or int(pr["total_returns"]) != d["total_returns"]
                 or int(pr["total_shed_events"]) != d["total_shed_events"]
+                or int(pr["shared_12_observed"]) != d["shared_12_channel_reached"]
             ):
                 raise ValueError(f"Per-draw parity mismatch on {d['row_id']}")
             checked_draws += 1
 
     return {"checked_draws": checked_draws, "checked_species": len(report["species"]), "parity": "EXACT_MATCH"}
+
+
+def verify_against_native_report(native_report: dict, sympy_report: dict) -> dict:
+    checked_draws = 0
+    ensembles = native_report.get("ensembles", {})
+    if set(ensembles.keys()) != set(sympy_report["species"].keys()):
+        raise ValueError("Species key set mismatch between native report and SymPy report")
+    for cid, sym_sp in sympy_report["species"].items():
+        nat_sp = ensembles[cid]
+        if nat_sp["setup_sha256"] != sym_sp["setup_sha256"]:
+            raise ValueError(f"{cid}: setup_sha256 mismatch ({nat_sp['setup_sha256']} != {sym_sp['setup_sha256']})")
+        if nat_sp["formation_detector_state"] != sym_sp["formation_detector_state"]:
+            raise ValueError(f"{cid}: formation_detector_state mismatch")
+        if nat_sp["empirical_formation_frequency"] is not None or sym_sp["empirical_formation_frequency"] is not None:
+            raise ValueError(f"{cid}: empirical_formation_frequency must remain None while detector is disabled")
+        if nat_sp["draws"] != sym_sp["draws"]:
+            raise ValueError(f"{cid}: full keyed draw array mismatch between native engine and SymPy reference")
+        checked_draws += len(sym_sp["draws"])
+    return {"checked_draws": checked_draws, "checked_species": len(ensembles), "parity": "EXACT_KEYED_DRAW_MATCH"}
 
 
 def run_negative_self_tests(report: dict) -> int:
@@ -484,13 +709,16 @@ def run_negative_self_tests(report: dict) -> int:
     else:
         raise AssertionError("Failed to detect corrupted bin probability sum")
 
-    # 2. Fabricated witnessed_outer_closure without atomic certificates
+    # 2. Fabricated witnessed_outer_closure without atomic certificates or enabled detector
     bad2 = deepcopy(report)
     bad2["species"]["H2-two-center"]["formation_disposition"] = "witnessed_outer_closure"
-    if bad2["species"]["H2-two-center"]["outer_certificate"] is None and bad2["species"]["H2-two-center"]["formation_disposition"] == "witnessed_outer_closure":
+    if (
+        bad2["species"]["H2-two-center"]["outer_certificate"] is None
+        or bad2["species"]["H2-two-center"]["formation_detector_state"] == DISABLED_DETECTOR_STATE
+    ) and bad2["species"]["H2-two-center"]["formation_disposition"] == "witnessed_outer_closure":
         rejected += 1
     else:
-        raise AssertionError("Failed to detect fabricated outer closure without outer_certificate")
+        raise AssertionError("Failed to detect fabricated outer closure under disabled detector")
 
     # 3. Indistinguishable constituent carrier IDs
     try:
@@ -501,10 +729,42 @@ def run_negative_self_tests(report: dict) -> int:
             3,
             4,
             24,
-            {"carrier_id": 101, "x": 26, "y": 32, "z": 32, "vx": 1, "support_form": "dimon_126", "shells": 1, "polarity": 1, "hinge_after": 2, "seed": 17},
-            {"carrier_id": 101, "x": 38, "y": 32, "z": 32, "vx": -1, "support_form": "dimon_126", "shells": 1, "polarity": -1, "hinge_after": 2, "seed": 31},
+            {
+                "carrier_id": 101,
+                "x": 26,
+                "y": 32,
+                "z": 32,
+                "vx": 1,
+                "support_form": "dimon_126",
+                "shells": 1,
+                "polarity": 1,
+                "hinge_after": 2,
+                "seed": 17,
+            },
+            {
+                "carrier_id": 101,
+                "x": 38,
+                "y": 32,
+                "z": 32,
+                "vx": -1,
+                "support_form": "dimon_126",
+                "shells": 1,
+                "polarity": -1,
+                "hinge_after": 2,
+                "seed": 31,
+            },
         )
         raise AssertionError("Failed to reject colliding constituent carrier IDs")
+    except ValueError:
+        rejected += 1
+
+    # 4. Unsupported ensemble_declaration field rejected explicitly
+    with_extra_dir = ROOT / "manual3" / "data" / "cases" / "H2-two-center.json"
+    raw_doc = json.loads(with_extra_dir.read_text(encoding="utf-8"))
+    raw_doc["ensemble_declaration"]["unsupported_temperature_knob"] = 300
+    try:
+        _assert_allowed_keys(raw_doc["ensemble_declaration"], ALLOWED_ENSEMBLE_KEYS, "H2-two-center.ensemble_declaration")
+        raise AssertionError("Failed to reject unsupported ensemble_declaration field")
     except ValueError:
         rejected += 1
 
@@ -515,6 +775,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=ROOT)
     ap.add_argument("--verify-against-csv", action="store_true", help="Cross-check exact parity against native CSVs")
+    ap.add_argument(
+        "--verify-against-native-report",
+        type=Path,
+        default=None,
+        help="Cross-check full keyed draw parity against native manual3-engine --report JSON",
+    )
     ap.add_argument("--self-test", action="store_true", help="Run negative self-test controls")
     ap.add_argument("--output", type=Path, default=None, help="Optional JSON report path")
     args = ap.parse_args(argv)
@@ -523,6 +789,9 @@ def main(argv: list[str] | None = None) -> int:
     report = evaluate_all(root)
     if args.verify_against_csv:
         report["native_csv_parity"] = verify_against_native_csvs(root, report)
+    if args.verify_against_native_report is not None:
+        nat_rep = json.loads(args.verify_against_native_report.resolve().read_text(encoding="utf-8"))
+        report["native_report_parity"] = verify_against_native_report(nat_rep, report)
     if args.self_test:
         report["negative_self_tests_rejected"] = run_negative_self_tests(report)
 

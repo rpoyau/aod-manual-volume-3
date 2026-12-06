@@ -7,7 +7,6 @@ Canonical invocation (`spec/MATTER.md:67`):
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -26,6 +25,7 @@ from scripts.build_manual3_publication import build_all, find_typst
 from scripts.verify_foundation_binding import (
     MANUAL2_CONSTITUENT_PATHS,
     UPSTREAM_SELFHOST_DEC_SHA256,
+    resolve_env_path,
     sha256_bytes,
     verify_against_committed,
 )
@@ -37,25 +37,22 @@ def sha256_file(path: Path) -> str:
 
 
 def resolve_dec_compiler(aod_root: Path, root: Path, outdir: Path, explicit_dec: Path | None) -> Path:
-    candidates: list[Path] = []
+    strict_candidates: list[Path] = []
     if explicit_dec is not None:
-        candidates.append(explicit_dec.resolve())
-    env_dec = os.environ.get("DEC_BIN", "").strip()
-    if env_dec:
-        candidates.append(Path(env_dec).resolve())
-    candidates.extend(
+        strict_candidates.append(explicit_dec.resolve())
+    for env_key in ("AOD_DEC_BIN", "DEC_BIN"):
+        env_dec = os.environ.get(env_key, "").strip()
+        if env_dec:
+            strict_candidates.append(Path(env_dec).resolve())
+    strict_candidates.extend(
         [
             root / "_build" / "bin" / "dec",
             outdir / "bin" / "dec",
             aod_root / "_build" / "bin" / "dec",
-            root.parent / "r04_swarm_delivery" / "toolchain" / "dec_integrated",
         ]
     )
-    which_dec = shutil.which("dec")
-    if which_dec:
-        candidates.append(Path(which_dec).resolve())
 
-    for cand in candidates:
+    for cand in strict_candidates:
         if cand.is_file() and os.access(cand, os.X_OK):
             got_sha = sha256_file(cand)
             if got_sha != UPSTREAM_SELFHOST_DEC_SHA256:
@@ -64,12 +61,27 @@ def resolve_dec_compiler(aod_root: Path, root: Path, outdir: Path, explicit_dec:
                 )
             return cand
 
+    fallback_candidates: list[Path] = [
+        root.parent / "r08_swarm_delivery" / "aod_compiler" / "dec_r08",
+    ]
+    which_dec = shutil.which("dec")
+    if which_dec:
+        fallback_candidates.append(Path(which_dec).resolve())
+
+    for cand in fallback_candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            if sha256_file(cand) == UPSTREAM_SELFHOST_DEC_SHA256:
+                return cand
+
     # Bootstrap from seed if available
     seed_candidates = [
         Path(os.environ["DEC_SEED_BIN"]).resolve()
         for k in ("DEC_SEED_BIN",)
         if os.environ.get(k, "").strip()
-    ] + [root.parent / "r04_swarm_delivery" / "toolchain" / "seed"]
+    ] + [
+        root.parent / "r08_swarm_delivery" / "toolchain" / "seed",
+        root.parent / "r04_swarm_delivery" / "toolchain" / "seed",
+    ]
     for seed in seed_candidates:
         if seed.is_file() and os.access(seed, os.X_OK):
             boot_out = outdir / "bin" / "dec"
@@ -86,14 +98,16 @@ def resolve_dec_compiler(aod_root: Path, root: Path, outdir: Path, explicit_dec:
             return boot_out
 
     raise FileNotFoundError(
-        "Pinned self-hosted dec compiler not found; supply --dec-bin / DEC_BIN or bootstrap via $AOD_ROOT/dec/bootstrap.sh"
+        "Pinned self-hosted dec compiler not found; supply --dec-bin / AOD_DEC_BIN / DEC_BIN or bootstrap via $AOD_ROOT/dec/bootstrap.sh"
     )
 
 
 def run_checked(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise RuntimeError(f"Command failed (exit {proc.returncode}): {' '.join(cmd)}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+        raise RuntimeError(
+            f"Command failed (exit {proc.returncode}): {' '.join(cmd)}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        )
     return proc
 
 
@@ -195,9 +209,26 @@ def verify_manual3(
     dec_audit_pdf_bin = bin_dir / "dec_audit_pdf"
     engine_bin = bin_dir / "manual3-engine"
 
-    run_checked([str(dec_bin), "build", "-I", str(aod_root), str(aod_root / "dec/tools/dec_fmt.dec"), "-o", str(dec_fmt_bin)], root)
-    run_checked([str(dec_bin), "build", "-I", str(aod_root), str(aod_root / "dec/tools/dec_audit.dec"), "-o", str(dec_audit_bin)], root)
-    run_checked([str(dec_bin), "build", "-I", str(aod_root), str(aod_root / "dec/tools/dec_audit_pdf.dec"), "-o", str(dec_audit_pdf_bin)], root)
+    run_checked(
+        [str(dec_bin), "build", "-I", str(aod_root), str(aod_root / "dec/tools/dec_fmt.dec"), "-o", str(dec_fmt_bin)],
+        root,
+    )
+    run_checked(
+        [str(dec_bin), "build", "-I", str(aod_root), str(aod_root / "dec/tools/dec_audit.dec"), "-o", str(dec_audit_bin)],
+        root,
+    )
+    run_checked(
+        [
+            str(dec_bin),
+            "build",
+            "-I",
+            str(aod_root),
+            str(aod_root / "dec/tools/dec_audit_pdf.dec"),
+            "-o",
+            str(dec_audit_pdf_bin),
+        ],
+        root,
+    )
     run_checked([str(dec_bin), "build", "-I", str(aod_root), "manual3/dec/cli.dec", "-o", str(engine_bin)], root)
 
     dec_files = sorted(p.relative_to(root).as_posix() for p in (root / "manual3" / "dec").glob("*.dec"))
@@ -241,6 +272,8 @@ def verify_manual3(
             "--root",
             str(root),
             "--verify-against-csv",
+            "--verify-against-native-report",
+            str(run1_json),
             "--self-test",
             "--output",
             str(sympy_report_path),
@@ -306,10 +339,20 @@ def verify_manual3(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=ROOT)
-    ap.add_argument("--aod-root", type=Path, required=True, help="Upstream rpoyau/aod checkout root")
-    ap.add_argument("--manual2-root", type=Path, required=True, help="Upstream rpoyau/aod-manual-volume-2 checkout root")
+    ap.add_argument("--aod-root", type=Path, default=None, help="Upstream rpoyau/aod checkout root (or AOD_ROOT)")
+    ap.add_argument(
+        "--manual2-root",
+        type=Path,
+        default=None,
+        help="Upstream rpoyau/aod-manual-volume-2 checkout root (or MANUAL2_ROOT)",
+    )
     ap.add_argument("--outdir", type=Path, default=Path("_build/manual3"), help="Verification build/report directory")
-    ap.add_argument("--dec-bin", type=Path, default=None, help="Optional pinned self-hosted dec binary path")
+    ap.add_argument(
+        "--dec-bin",
+        type=Path,
+        default=None,
+        help="Optional pinned self-hosted dec binary path (or AOD_DEC_BIN / DEC_BIN)",
+    )
     ap.add_argument("--typst-bin", default=None, help="Optional typst binary path")
     ap.add_argument(
         "--manual2-applications",
@@ -321,11 +364,13 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     root = args.root.resolve()
-    aod_root = args.aod_root.resolve()
-    manual2_root = args.manual2_root.resolve()
+    aod_root = resolve_env_path(args.aod_root, "AOD_ROOT")
+    manual2_root = resolve_env_path(args.manual2_root, "MANUAL2_ROOT")
     outdir = args.outdir.resolve() if args.outdir.is_absolute() else (root / args.outdir).resolve()
 
     try:
+        if aod_root is None or manual2_root is None:
+            raise RuntimeError("Both --aod-root (or AOD_ROOT) and --manual2-root (or MANUAL2_ROOT) are required")
         summary = verify_manual3(
             root=root,
             aod_root=aod_root,

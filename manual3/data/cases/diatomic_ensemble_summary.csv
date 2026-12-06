@@ -1,4 +1,4 @@
-case_id,draw_count,p_no_contact,p_contact_nonclosing,p_right_censored,p_outer_closure,mean_inward,mean_outward,mean_signed_flux,mean_resonant_contacts,mean_res_antiparallel,mean_res_parallel,mean_returns,mean_shed_events,all_passivity_ok,any_shared_12,formation_disposition,earliest_missing_premise
-H2-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,5/4,38,1,0,missing_premise,two_replayable_atomic_histories + joint_raw_route
-HD-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,5/4,39,1,0,missing_premise,two_replayable_atomic_histories + joint_raw_route
-LiH-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,7/8,40,1,0,missing_premise,HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A7 + joint_raw_route
+case_id,draw_count,p_no_contact,p_contact_nonclosing,p_right_censored,p_outer_closure,mean_inward,mean_outward,mean_signed_flux,mean_resonant_contacts,mean_res_antiparallel,mean_res_parallel,mean_returns,mean_shed_events,all_passivity_ok,any_shared_12,formation_detector_state,formation_disposition,earliest_missing_premise
+H2-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,5/4,38,1,0,disabled_pending_shared_support_and_independent_outer_closure,missing_premise,two_replayable_atomic_histories + joint_raw_route
+HD-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,5/4,39,1,0,disabled_pending_shared_support_and_independent_outer_closure,missing_premise,two_replayable_atomic_histories + joint_raw_route
+LiH-two-center,16,1/4,1/2,1/4,0/1,1,1,0,5/4,5/2,0,7/8,40,1,0,disabled_pending_shared_support_and_independent_outer_closure,missing_premise,HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A7 + joint_raw_route

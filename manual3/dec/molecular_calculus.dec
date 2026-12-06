@@ -13,6 +13,9 @@ const M3_OUTCOME_CONTACT_NONCLOSING: num = 2
 const M3_OUTCOME_RIGHT_CENSORED: num = 3
 const M3_OUTCOME_OUTER_CLOSURE: num = 4
 
+const M3_DETECTOR_DISABLED_STRUCTURAL: num = 0
+const M3_DETECTOR_ENABLED_JOINT_CLOSURE: num = 1
+
 const M3_SUP_DIMON_126: num = 1
 const M3_SUP_PROTON_336: num = 2
 const M3_SUP_NEUTRON_346: num = 3
@@ -44,10 +47,31 @@ struct M3CarrierPrep:
     hinge_after: num
     seed: num
 
+struct M3RegimeSpec:
+    regime_code: num
+    x_left: num
+    x_right: num
+    vx_left: num
+    vx_right: num
+    window_ticks: num
+
+struct M3PairSpec:
+    left_val: num
+    right_val: num
+
+struct M3EnsembleDeclaration:
+    draw_count: num
+    regimes: [M3RegimeSpec]
+    polarity_pairs: [M3PairSpec]
+    seed_pairs: [M3PairSpec]
+    draw_weights: [num]
+
 struct M3ChamberTrialSpec:
     case_code: num
     draw_idx: num
     regime_code: num
+    weight: num
+    has_joint_outer_detector: num
     box_bounds: Box3
     b_contact: SensorRegion
     b_outer: SensorRegion
@@ -61,6 +85,7 @@ struct M3ChamberTrialOut:
     case_code: num
     draw_idx: num
     regime_code: num
+    weight: num
     polarity_left: num
     polarity_right: num
     seed_left: num
@@ -83,6 +108,7 @@ struct M3ChamberTrialOut:
     one_center_only_12: num
     shared_12_observed: num
     outer_closure_witness: num
+    formation_detector_code: num
     censor_cut: num
     outcome_code: num
 
@@ -133,6 +159,7 @@ struct M3EnsembleSummary:
     mean_shed_parallel: num
     all_passivity_ok: num
     any_shared_12: num
+    formation_detector_code: num
     formation_outcome_code: num
     trials: [M3ChamberTrialOut]
 
@@ -250,6 +277,8 @@ dec m3_classify_trial_outcome(bc_tot: num, bo_in: num, bo_out: num, res_contacts
     )
 
 dec m3_eval_chamber_trial(spec: M3ChamberTrialSpec) -> M3ChamberTrialOut:
+    assert spec.window_ticks >= 1
+    assert spec.weight > 0
     let init_st = m3_build_chamber_state(spec)
     let run_on = run_chamber_committed_edges(init_st, spec.window_ticks, spec.b_contact, 1)
     let run_off = run_chamber_committed_edges(init_st, spec.window_ticks, spec.b_contact, 0)
@@ -262,7 +291,14 @@ dec m3_eval_chamber_trial(spec: M3ChamberTrialSpec) -> M3ChamberTrialOut:
     let one_12 = (l12 + r12) == 1
     let fin_cs = run_on.final_state.carriers
     let distinct_ids = fin_cs[0].id != fin_cs[1].id
-    let shared_12 = select(distinct_ids, 0, 1)
+    # Distinct carrier IDs keep shared-support transfer structurally disabled in the two-carrier chamber walk,
+    # and no independent joint outer-closure detector is coupled (`has_joint_outer_detector == 0`).
+    let detector_code = select(
+        (not distinct_ids) and (spec.has_joint_outer_detector == 1),
+        M3_DETECTOR_ENABLED_JOINT_CLOSURE,
+        M3_DETECTOR_DISABLED_STRUCTURAL,
+    )
+    let shared_12 = select(detector_code == M3_DETECTOR_ENABLED_JOINT_CLOSURE, 1, 0)
     let outer_witness = 0
     let out_code = m3_classify_trial_outcome(
         run_on.tally.total_crossings,
@@ -276,6 +312,7 @@ dec m3_eval_chamber_trial(spec: M3ChamberTrialSpec) -> M3ChamberTrialOut:
         spec.case_code,
         spec.draw_idx,
         spec.regime_code,
+        spec.weight,
         spec.left_c.polarity,
         spec.right_c.polarity,
         spec.left_c.seed,
@@ -298,6 +335,7 @@ dec m3_eval_chamber_trial(spec: M3ChamberTrialSpec) -> M3ChamberTrialOut:
         one_12,
         shared_12,
         outer_witness,
+        detector_code,
         c_cut,
         out_code,
     )
@@ -381,126 +419,142 @@ dec m3_eval_timeline(trace_code: num, spec: M3ChamberTrialSpec) -> [M3TimelineRo
     )
     m3_timeline_loop(trace_code, init_st, bc, spec.contact_radius, spec.window_ticks, 0, 0, [row0])
 
-dec m3_regime_x_left(reg_idx: num) -> num:
-    select(reg_idx == 0, 26, select(reg_idx == 1, 24, select(reg_idx == 2, 4, 26)))
-
-dec m3_regime_x_right(reg_idx: num) -> num:
-    select(reg_idx == 0, 38, select(reg_idx == 1, 40, select(reg_idx == 2, 60, 38)))
-
-dec m3_regime_vx_left(reg_idx: num) -> num:
-    select(reg_idx == 3, -1, 1)
-
-dec m3_regime_vx_right(reg_idx: num) -> num:
-    select(reg_idx == 3, 1, -1)
-
-dec m3_regime_ticks(reg_idx: num) -> num:
-    select(reg_idx == 2, 16, 24)
-
 struct M3EnsAcc:
     w_sum: num
+    w_anti: num
+    w_par: num
     c_no: num
     c_nc: num
     c_rc: num
     c_oc: num
+    p_no: num
+    p_nc: num
+    p_rc: num
+    p_oc: num
     m_in: num
     m_out: num
     m_flux: num
     m_res: num
     m_ret: num
     m_shd: num
-    res_anti: num
-    res_par: num
-    shd_anti: num
-    shd_par: num
+    res_anti_num: num
+    res_par_num: num
+    shd_anti_num: num
+    shd_par_num: num
     pass_all: num
     any_s12: num
+    all_det_enabled: num
     outs: [M3ChamberTrialOut]
 
-dec m3_ens_draws_loop(base_spec: M3ChamberTrialSpec, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
+dec m3_ens_draws_loop(base_spec: M3ChamberTrialSpec, decl: M3EnsembleDeclaration, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
     select(
         draw_idx >= total_draws,
         acc,
-        m3_ens_draw_step(base_spec, draw_idx, total_draws, acc),
+        m3_ens_draw_step(base_spec, decl, draw_idx, total_draws, acc),
     )
 
-dec m3_ens_draw_step(base_spec: M3ChamberTrialSpec, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
-    let reg_idx = draw_idx // 4
-    let pol_idx = (draw_idx // 2) % 2
-    let seed_idx = draw_idx % 2
-    let pol_l = 1
-    let pol_r = select(pol_idx == 0, -1, 1)
-    let sd_l = select(seed_idx == 0, 17, 23)
-    let sd_r = select(seed_idx == 0, 31, 41)
-    let xl = m3_regime_x_left(reg_idx)
-    let xr = m3_regime_x_right(reg_idx)
-    let vxl = m3_regime_vx_left(reg_idx)
-    let vxr = m3_regime_vx_right(reg_idx)
-    let wtks = m3_regime_ticks(reg_idx)
+dec m3_ens_draw_step(base_spec: M3ChamberTrialSpec, decl: M3EnsembleDeclaration, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
+    let n_pol = len(decl.polarity_pairs)
+    let n_seed = len(decl.seed_pairs)
+    let stride_reg = n_pol * n_seed
+    let reg_idx = draw_idx // stride_reg
+    let rem_reg = draw_idx % stride_reg
+    let pol_idx = rem_reg // n_seed
+    let seed_idx = rem_reg % n_seed
+    let reg = decl.regimes[reg_idx]
+    let pol = decl.polarity_pairs[pol_idx]
+    let sd = decl.seed_pairs[seed_idx]
+    let w = decl.draw_weights[draw_idx]
+    assert w > 0
+    assert reg.window_ticks >= 1
+    assert (pol.left_val == -1 or pol.left_val == 1) and (pol.right_val == -1 or pol.right_val == 1)
+    let is_anti = (pol.left_val * pol.right_val) == -1
+    let is_par = (pol.left_val * pol.right_val) == 1
     let cl0 = base_spec.left_c
     let cr0 = base_spec.right_c
     let d_spec = M3ChamberTrialSpec(
         base_spec.case_code,
         draw_idx,
-        reg_idx,
+        reg.regime_code,
+        w,
+        base_spec.has_joint_outer_detector,
         base_spec.box_bounds,
         base_spec.b_contact,
         base_spec.b_outer,
         base_spec.clock_period,
         base_spec.contact_radius,
-        wtks,
-        M3CarrierPrep(cl0.carrier_id, xl, cl0.y_pos, cl0.z_pos, vxl, cl0.support_code, cl0.shells, pol_l, cl0.hinge_after, sd_l),
-        M3CarrierPrep(cr0.carrier_id, xr, cr0.y_pos, cr0.z_pos, vxr, cr0.support_code, cr0.shells, pol_r, cr0.hinge_after, sd_r),
+        reg.window_ticks,
+        M3CarrierPrep(cl0.carrier_id, reg.x_left, cl0.y_pos, cl0.z_pos, reg.vx_left, cl0.support_code, cl0.shells, pol.left_val, cl0.hinge_after, sd.left_val),
+        M3CarrierPrep(cr0.carrier_id, reg.x_right, cr0.y_pos, cr0.z_pos, reg.vx_right, cr0.support_code, cr0.shells, pol.right_val, cr0.hinge_after, sd.right_val),
     )
     let res = m3_eval_chamber_trial(d_spec)
-    let w = 1 / total_draws
-    let w_half = 1 / (total_draws // 2)
     let is_no = select(res.outcome_code == M3_OUTCOME_NO_CONTACT, 1, 0)
     let is_nc = select(res.outcome_code == M3_OUTCOME_CONTACT_NONCLOSING, 1, 0)
     let is_rc = select(res.outcome_code == M3_OUTCOME_RIGHT_CENSORED, 1, 0)
     let is_oc = select(res.outcome_code == M3_OUTCOME_OUTER_CLOSURE, 1, 0)
+    let det_en = res.formation_detector_code == M3_DETECTOR_ENABLED_JOINT_CLOSURE
     m3_ens_draws_loop(
         base_spec,
+        decl,
         draw_idx + 1,
         total_draws,
         M3EnsAcc(
             acc.w_sum + w,
+            acc.w_anti + select(is_anti, w, 0),
+            acc.w_par + select(is_par, w, 0),
             acc.c_no + is_no,
             acc.c_nc + is_nc,
             acc.c_rc + is_rc,
             acc.c_oc + is_oc,
+            acc.p_no + (w * is_no),
+            acc.p_nc + (w * is_nc),
+            acc.p_rc + (w * is_rc),
+            acc.p_oc + (w * is_oc),
             acc.m_in + (w * res.inward_contact),
             acc.m_out + (w * res.outward_contact),
             acc.m_flux + (w * res.signed_flux_contact),
             acc.m_res + (w * res.resonant_contacts),
             acc.m_ret + (w * res.total_returns),
             acc.m_shd + (w * res.total_shed_events),
-            acc.res_anti + select(pol_idx == 0, w_half * res.resonant_contacts, 0),
-            acc.res_par + select(pol_idx == 1, w_half * res.resonant_contacts, 0),
-            acc.shd_anti + select(pol_idx == 0, w_half * res.total_shed_events, 0),
-            acc.shd_par + select(pol_idx == 1, w_half * res.total_shed_events, 0),
+            acc.res_anti_num + select(is_anti, w * res.resonant_contacts, 0),
+            acc.res_par_num + select(is_par, w * res.resonant_contacts, 0),
+            acc.shd_anti_num + select(is_anti, w * res.total_shed_events, 0),
+            acc.shd_par_num + select(is_par, w * res.total_shed_events, 0),
             acc.pass_all and res.passivity_ok,
             acc.any_s12 or res.shared_12_observed,
+            acc.all_det_enabled and det_en,
             push(acc.outs, res),
         ),
     )
 
-dec m3_eval_diatomic_ensemble(base_spec: M3ChamberTrialSpec, has_free_run_certs: num, has_joint_raw_route: num) -> M3EnsembleSummary:
-    let total_draws = 16
+dec m3_eval_diatomic_ensemble(base_spec: M3ChamberTrialSpec, decl: M3EnsembleDeclaration, has_free_run_certs: num, has_joint_raw_route: num) -> M3EnsembleSummary:
+    let total_draws = decl.draw_count
+    assert total_draws >= 1
+    assert len(decl.regimes) >= 1 and len(decl.polarity_pairs) >= 1 and len(decl.seed_pairs) >= 1
+    assert (len(decl.regimes) * len(decl.polarity_pairs) * len(decl.seed_pairs)) == total_draws
+    assert len(decl.draw_weights) == total_draws
     let empty_o: [M3ChamberTrialOut] = []
     let fin = m3_ens_draws_loop(
         base_spec,
+        decl,
         0,
         total_draws,
-        M3EnsAcc(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, empty_o),
+        M3EnsAcc(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, empty_o),
     )
     assert fin.w_sum == 1
+    assert (fin.p_no + fin.p_nc + fin.p_rc + fin.p_oc) == 1
     assert fin.pass_all == 1
     assert (fin.c_no + fin.c_nc + fin.c_rc + fin.c_oc) == total_draws
+    let det_code = select(fin.all_det_enabled == 1, M3_DETECTOR_ENABLED_JOINT_CLOSURE, M3_DETECTOR_DISABLED_STRUCTURAL)
     let form_code = select(
-        (has_free_run_certs == 1) and (has_joint_raw_route == 1) and (fin.c_oc > 0),
+        (det_code == M3_DETECTOR_ENABLED_JOINT_CLOSURE) and (has_free_run_certs == 1) and (has_joint_raw_route == 1) and (fin.c_oc > 0),
         M3_OUTCOME_OUTER_CLOSURE,
         M3_OUTCOME_MISSING_PREMISE,
     )
+    let m_res_anti = select(fin.w_anti > 0, fin.res_anti_num / fin.w_anti, 0)
+    let m_res_par = select(fin.w_par > 0, fin.res_par_num / fin.w_par, 0)
+    let m_shd_anti = select(fin.w_anti > 0, fin.shd_anti_num / fin.w_anti, 0)
+    let m_shd_par = select(fin.w_par > 0, fin.shd_par_num / fin.w_par, 0)
     M3EnsembleSummary(
         base_spec.case_code,
         total_draws,
@@ -509,22 +563,23 @@ dec m3_eval_diatomic_ensemble(base_spec: M3ChamberTrialSpec, has_free_run_certs:
         fin.c_nc,
         fin.c_rc,
         fin.c_oc,
-        fin.c_no / total_draws,
-        fin.c_nc / total_draws,
-        fin.c_rc / total_draws,
-        fin.c_oc / total_draws,
+        fin.p_no,
+        fin.p_nc,
+        fin.p_rc,
+        fin.p_oc,
         fin.m_in,
         fin.m_out,
         fin.m_flux,
         fin.m_res,
         fin.m_ret,
         fin.m_shd,
-        fin.res_anti,
-        fin.res_par,
-        fin.shd_anti,
-        fin.shd_par,
+        m_res_anti,
+        m_res_par,
+        m_shd_anti,
+        m_shd_par,
         fin.pass_all,
         fin.any_s12,
+        det_code,
         form_code,
         fin.outs,
     )
