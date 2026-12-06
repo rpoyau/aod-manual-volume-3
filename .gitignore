@@ -1,0 +1,23 @@
+# Ephemeral Typst, D.E.C., and Python outputs (never tracked in Git)
+build/
+_build/
+target/
+**/target/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.pdf
+*.png
+!figures_jpg/*.png
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+.DS_Store
