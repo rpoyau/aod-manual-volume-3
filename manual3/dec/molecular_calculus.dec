@@ -1,0 +1,578 @@
+# Pure `num`-only Molecular Two-Center Contact, Shared-Channel Audit, Ensemble, & Chain-Ladder Calculus (`manual3/dec/molecular_calculus.dec`).
+# Enforces `dec_audit pure_math` and `dec_audit strict_num`: ZERO `aod::sys` imports, ZERO `dec::stdlib::text` imports, ZERO floats.
+
+use dec::stdlib::support:
+    SupportForm, proton_336, neutron_346, dimon_126
+use dec::stdlib::chamber:
+    WallMode, ModelProvenance, Vec3, Box3, Carrier, CarrierSpec, ChamberState, SensorRegion,
+    CommittedEdgeRun, make_carrier, point_in_box, manhattan_dist, chamber_step, run_chamber_committed_edges
+
+const M3_OUTCOME_MISSING_PREMISE: num = 0
+const M3_OUTCOME_NO_CONTACT: num = 1
+const M3_OUTCOME_CONTACT_NONCLOSING: num = 2
+const M3_OUTCOME_RIGHT_CENSORED: num = 3
+const M3_OUTCOME_OUTER_CLOSURE: num = 4
+
+const M3_SUP_DIMON_126: num = 1
+const M3_SUP_PROTON_336: num = 2
+const M3_SUP_NEUTRON_346: num = 3
+
+struct M3ConstituentEval:
+    species_code: num
+    z_num: num
+    a_mass: num
+    e_cnt: num
+    charge: num
+    pi_core: num
+    pi_bound: num
+    pi_total: num
+    rd_core_min: num
+    struct_rd_m2: num
+    m2_outer_commit: num
+    has_free_run_cert: num
+    hold_nuclear_chain: num
+
+struct M3CarrierPrep:
+    carrier_id: num
+    x_pos: num
+    y_pos: num
+    z_pos: num
+    vx: num
+    support_code: num
+    shells: num
+    polarity: num
+    hinge_after: num
+    seed: num
+
+struct M3ChamberTrialSpec:
+    case_code: num
+    draw_idx: num
+    regime_code: num
+    box_bounds: Box3
+    b_contact: SensorRegion
+    b_outer: SensorRegion
+    clock_period: num
+    contact_radius: num
+    window_ticks: num
+    left_c: M3CarrierPrep
+    right_c: M3CarrierPrep
+
+struct M3ChamberTrialOut:
+    case_code: num
+    draw_idx: num
+    regime_code: num
+    polarity_left: num
+    polarity_right: num
+    seed_left: num
+    seed_right: num
+    window_ticks: num
+    digest_on: num
+    digest_off: num
+    edges_on: [num]
+    edges_off: [num]
+    passivity_ok: num
+    inward_contact: num
+    outward_contact: num
+    signed_flux_contact: num
+    total_cross_contact: num
+    inward_outer: num
+    outward_outer: num
+    resonant_contacts: num
+    total_returns: num
+    total_shed_events: num
+    one_center_only_12: num
+    shared_12_observed: num
+    outer_closure_witness: num
+    censor_cut: num
+    outcome_code: num
+
+struct M3TimelineRow:
+    trace_code: num
+    cut: num
+    x_left: num
+    x_right: num
+    manhattan_d: num
+    in_contact_rad: num
+    left_in_bc: num
+    right_in_bc: num
+    inward_step: num
+    outward_step: num
+    signed_flux_step: num
+    cum_inward: num
+    cum_outward: num
+    cum_signed_flux: num
+    left_q4: num
+    right_q4: num
+    cum_returns: num
+    cum_resonant_contacts: num
+    cum_shed_events: num
+    shared_12_lineage: num
+    outer_closure_witness: num
+
+struct M3EnsembleSummary:
+    case_code: num
+    draw_count: num
+    weight_sum: num
+    cnt_no_contact: num
+    cnt_contact_nonclosing: num
+    cnt_right_censored: num
+    cnt_outer_closure: num
+    p_no_contact: num
+    p_contact_nonclosing: num
+    p_right_censored: num
+    p_outer_closure: num
+    mean_inward: num
+    mean_outward: num
+    mean_signed_flux: num
+    mean_resonant_contacts: num
+    mean_returns: num
+    mean_shed_events: num
+    mean_res_antiparallel: num
+    mean_res_parallel: num
+    mean_shed_antiparallel: num
+    mean_shed_parallel: num
+    all_passivity_ok: num
+    any_shared_12: num
+    formation_outcome_code: num
+    trials: [M3ChamberTrialOut]
+
+struct M3FusionControlEval:
+    control_code: num
+    pi_left: num
+    hinge_mu: num
+    pi_right: num
+    rd_fuse: num
+    p_d_rung: num
+    c_close_rung: num
+    s_residual: num
+    x_shedding: num
+    scale_ok: num
+    cut_after_ok: num
+    bookkeeping_fold_ok: num
+    is_preset_fixture: num
+    physical_formation_admitted: num
+
+struct M3ChainLinkEval:
+    control_code: num
+    x_exo_prior: num
+    lifted_adm_ok: num
+    scale_step_ok: num
+    cut_step_ok: num
+    p_d_link: num
+    c_close_link: num
+    delta_link: num
+    x_shed_link: num
+    bookkeeping_link_ok: num
+    physical_formation_admitted: num
+
+dec m3_max(a: num, b: num) -> num:
+    select(a >= b, a, b)
+
+dec m3_support_from_code(code: num) -> SupportForm:
+    select(
+        code == M3_SUP_DIMON_126,
+        dimon_126(),
+        select(
+            code == M3_SUP_PROTON_336,
+            proton_336(),
+            neutron_346(),
+        ),
+    )
+
+dec m3_is_12_support(code: num) -> num:
+    let s = m3_support_from_code(code)
+    s.inner == 1 and s.mid == 2
+
+dec m3_eval_constituent(species_code: num, z_num: num, a_mass: num, e_cnt: num, rd_core_min: num, m2_outer_commit: num, has_free_cert: num) -> M3ConstituentEval:
+    let n_cnt = a_mass - z_num
+    assert z_num >= 1 and n_cnt >= 0 and e_cnt >= 0
+    let pi_core = (30 * z_num) + (68 * n_cnt)
+    let pi_bound = 4 * e_cnt
+    let pi_total = pi_core + pi_bound
+    let struct_rd = (2 * pi_total) + 1
+    let hold_chain = select(a_mass >= 3, 1, 0)
+    M3ConstituentEval(
+        species_code,
+        z_num,
+        a_mass,
+        e_cnt,
+        z_num - e_cnt,
+        pi_core,
+        pi_bound,
+        pi_total,
+        rd_core_min,
+        struct_rd,
+        m2_outer_commit,
+        has_free_cert,
+        hold_chain,
+    )
+
+dec m3_build_chamber_state(spec: M3ChamberTrialSpec) -> ChamberState:
+    let cl = spec.left_c
+    let cr = spec.right_c
+    assert cl.carrier_id != cr.carrier_id
+    let sl = m3_support_from_code(cl.support_code)
+    let sr = m3_support_from_code(cr.support_code)
+    ChamberState(
+        ModelProvenance::DeclaredSandboxNotS3Authenticated,
+        WallMode::Open,
+        spec.box_bounds,
+        0,
+        spec.clock_period,
+        spec.contact_radius,
+        [
+            make_carrier(CarrierSpec(cl.carrier_id, Vec3(cl.x_pos, cl.y_pos, cl.z_pos), Vec3(cl.vx, 0, 0), sl, cl.shells, cl.polarity, cl.hinge_after, cl.seed)),
+            make_carrier(CarrierSpec(cr.carrier_id, Vec3(cr.x_pos, cr.y_pos, cr.z_pos), Vec3(cr.vx, 0, 0), sr, cr.shells, cr.polarity, cr.hinge_after, cr.seed)),
+        ],
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+
+dec m3_classify_trial_outcome(bc_tot: num, bo_in: num, bo_out: num, res_contacts: num, outer_witness: num) -> num:
+    select(
+        outer_witness == 1,
+        M3_OUTCOME_OUTER_CLOSURE,
+        select(
+            bc_tot > 0 or res_contacts > 0,
+            M3_OUTCOME_CONTACT_NONCLOSING,
+            select(
+                bo_in > 0 and bo_out == 0,
+                M3_OUTCOME_RIGHT_CENSORED,
+                M3_OUTCOME_NO_CONTACT,
+            ),
+        ),
+    )
+
+dec m3_eval_chamber_trial(spec: M3ChamberTrialSpec) -> M3ChamberTrialOut:
+    let init_st = m3_build_chamber_state(spec)
+    let run_on = run_chamber_committed_edges(init_st, spec.window_ticks, spec.b_contact, 1)
+    let run_off = run_chamber_committed_edges(init_st, spec.window_ticks, spec.b_contact, 0)
+    let run_outer = run_chamber_committed_edges(init_st, spec.window_ticks, spec.b_outer, 1)
+    let pass_ok = (run_on.digest == run_off.digest) and (run_on.digest == run_outer.digest) and (run_on.committed_edges == run_off.committed_edges) and (len(run_off.crossing_events) == 0) and (len(run_off.bip_certificates) == 0)
+    assert pass_ok
+    assert run_on.final_state.backtrack_violations == 0
+    let l12 = m3_is_12_support(spec.left_c.support_code)
+    let r12 = m3_is_12_support(spec.right_c.support_code)
+    let one_12 = (l12 + r12) == 1
+    let fin_cs = run_on.final_state.carriers
+    let distinct_ids = fin_cs[0].id != fin_cs[1].id
+    let shared_12 = select(distinct_ids, 0, 1)
+    let outer_witness = 0
+    let out_code = m3_classify_trial_outcome(
+        run_on.tally.total_crossings,
+        run_outer.tally.inward_count,
+        run_outer.tally.outward_count,
+        run_on.final_state.resonant_contacts,
+        outer_witness,
+    )
+    let c_cut = select(out_code == M3_OUTCOME_RIGHT_CENSORED, spec.window_ticks, -1)
+    M3ChamberTrialOut(
+        spec.case_code,
+        spec.draw_idx,
+        spec.regime_code,
+        spec.left_c.polarity,
+        spec.right_c.polarity,
+        spec.left_c.seed,
+        spec.right_c.seed,
+        spec.window_ticks,
+        run_on.digest,
+        run_off.digest,
+        run_on.committed_edges,
+        run_off.committed_edges,
+        pass_ok,
+        run_on.tally.inward_count,
+        run_on.tally.outward_count,
+        run_on.tally.signed_net_crossings,
+        run_on.tally.total_crossings,
+        run_outer.tally.inward_count,
+        run_outer.tally.outward_count,
+        run_on.final_state.resonant_contacts,
+        run_on.final_state.total_returns,
+        run_on.final_state.total_shed_events,
+        one_12,
+        shared_12,
+        outer_witness,
+        c_cut,
+        out_code,
+    )
+
+dec m3_timeline_loop(trace_code: num, st: ChamberState, bc: Box3, rad: num, rem: num, cum_in: num, cum_out: num, acc: [M3TimelineRow]) -> [M3TimelineRow]:
+    select(
+        rem <= 0,
+        acc,
+        m3_timeline_step(trace_code, st, bc, rad, rem, cum_in, cum_out, acc),
+    )
+
+dec m3_timeline_step(trace_code: num, st: ChamberState, bc: Box3, rad: num, rem: num, cum_in: num, cum_out: num, acc: [M3TimelineRow]) -> [M3TimelineRow]:
+    let next_st = chamber_step(st)
+    let p_l = st.carriers[0].pos
+    let p_r = st.carriers[1].pos
+    let n_l = next_st.carriers[0].pos
+    let n_r = next_st.carriers[1].pos
+    let was_l = point_in_box(p_l, bc)
+    let was_r = point_in_box(p_r, bc)
+    let now_l = point_in_box(n_l, bc)
+    let now_r = point_in_box(n_r, bc)
+    let d_in = select((not was_l) and now_l, 1, 0) + select((not was_r) and now_r, 1, 0)
+    let d_out = select(was_l and (not now_l), 1, 0) + select(was_r and (not now_r), 1, 0)
+    let s_step = d_out - d_in
+    let n_in = cum_in + d_in
+    let n_out = cum_out + d_out
+    let md = manhattan_dist(n_l, n_r)
+    let row = M3TimelineRow(
+        trace_code,
+        next_st.tick,
+        n_l.x,
+        n_r.x,
+        md,
+        md <= rad,
+        now_l,
+        now_r,
+        d_in,
+        d_out,
+        s_step,
+        n_in,
+        n_out,
+        n_out - n_in,
+        next_st.carriers[0].q4,
+        next_st.carriers[1].q4,
+        next_st.total_returns,
+        next_st.resonant_contacts,
+        next_st.total_shed_events,
+        0,
+        0,
+    )
+    m3_timeline_loop(trace_code, next_st, bc, rad, rem - 1, n_in, n_out, push(acc, row))
+
+dec m3_eval_timeline(trace_code: num, spec: M3ChamberTrialSpec) -> [M3TimelineRow]:
+    let init_st = m3_build_chamber_state(spec)
+    let bc = spec.b_contact.box3
+    let c0 = init_st.carriers[0]
+    let c1 = init_st.carriers[1]
+    let md0 = manhattan_dist(c0.pos, c1.pos)
+    let row0 = M3TimelineRow(
+        trace_code,
+        0,
+        c0.pos.x,
+        c1.pos.x,
+        md0,
+        md0 <= spec.contact_radius,
+        point_in_box(c0.pos, bc),
+        point_in_box(c1.pos, bc),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        c0.q4,
+        c1.q4,
+        0,
+        0,
+        0,
+        0,
+        0,
+    )
+    m3_timeline_loop(trace_code, init_st, bc, spec.contact_radius, spec.window_ticks, 0, 0, [row0])
+
+dec m3_regime_x_left(reg_idx: num) -> num:
+    select(reg_idx == 0, 26, select(reg_idx == 1, 24, select(reg_idx == 2, 4, 26)))
+
+dec m3_regime_x_right(reg_idx: num) -> num:
+    select(reg_idx == 0, 38, select(reg_idx == 1, 40, select(reg_idx == 2, 60, 38)))
+
+dec m3_regime_vx_left(reg_idx: num) -> num:
+    select(reg_idx == 3, -1, 1)
+
+dec m3_regime_vx_right(reg_idx: num) -> num:
+    select(reg_idx == 3, 1, -1)
+
+dec m3_regime_ticks(reg_idx: num) -> num:
+    select(reg_idx == 2, 16, 24)
+
+struct M3EnsAcc:
+    w_sum: num
+    c_no: num
+    c_nc: num
+    c_rc: num
+    c_oc: num
+    m_in: num
+    m_out: num
+    m_flux: num
+    m_res: num
+    m_ret: num
+    m_shd: num
+    res_anti: num
+    res_par: num
+    shd_anti: num
+    shd_par: num
+    pass_all: num
+    any_s12: num
+    outs: [M3ChamberTrialOut]
+
+dec m3_ens_draws_loop(base_spec: M3ChamberTrialSpec, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
+    select(
+        draw_idx >= total_draws,
+        acc,
+        m3_ens_draw_step(base_spec, draw_idx, total_draws, acc),
+    )
+
+dec m3_ens_draw_step(base_spec: M3ChamberTrialSpec, draw_idx: num, total_draws: num, acc: M3EnsAcc) -> M3EnsAcc:
+    let reg_idx = draw_idx // 4
+    let pol_idx = (draw_idx // 2) % 2
+    let seed_idx = draw_idx % 2
+    let pol_l = 1
+    let pol_r = select(pol_idx == 0, -1, 1)
+    let sd_l = select(seed_idx == 0, 17, 23)
+    let sd_r = select(seed_idx == 0, 31, 41)
+    let xl = m3_regime_x_left(reg_idx)
+    let xr = m3_regime_x_right(reg_idx)
+    let vxl = m3_regime_vx_left(reg_idx)
+    let vxr = m3_regime_vx_right(reg_idx)
+    let wtks = m3_regime_ticks(reg_idx)
+    let cl0 = base_spec.left_c
+    let cr0 = base_spec.right_c
+    let d_spec = M3ChamberTrialSpec(
+        base_spec.case_code,
+        draw_idx,
+        reg_idx,
+        base_spec.box_bounds,
+        base_spec.b_contact,
+        base_spec.b_outer,
+        base_spec.clock_period,
+        base_spec.contact_radius,
+        wtks,
+        M3CarrierPrep(cl0.carrier_id, xl, cl0.y_pos, cl0.z_pos, vxl, cl0.support_code, cl0.shells, pol_l, cl0.hinge_after, sd_l),
+        M3CarrierPrep(cr0.carrier_id, xr, cr0.y_pos, cr0.z_pos, vxr, cr0.support_code, cr0.shells, pol_r, cr0.hinge_after, sd_r),
+    )
+    let res = m3_eval_chamber_trial(d_spec)
+    let w = 1 / total_draws
+    let w_half = 1 / (total_draws // 2)
+    let is_no = select(res.outcome_code == M3_OUTCOME_NO_CONTACT, 1, 0)
+    let is_nc = select(res.outcome_code == M3_OUTCOME_CONTACT_NONCLOSING, 1, 0)
+    let is_rc = select(res.outcome_code == M3_OUTCOME_RIGHT_CENSORED, 1, 0)
+    let is_oc = select(res.outcome_code == M3_OUTCOME_OUTER_CLOSURE, 1, 0)
+    m3_ens_draws_loop(
+        base_spec,
+        draw_idx + 1,
+        total_draws,
+        M3EnsAcc(
+            acc.w_sum + w,
+            acc.c_no + is_no,
+            acc.c_nc + is_nc,
+            acc.c_rc + is_rc,
+            acc.c_oc + is_oc,
+            acc.m_in + (w * res.inward_contact),
+            acc.m_out + (w * res.outward_contact),
+            acc.m_flux + (w * res.signed_flux_contact),
+            acc.m_res + (w * res.resonant_contacts),
+            acc.m_ret + (w * res.total_returns),
+            acc.m_shd + (w * res.total_shed_events),
+            acc.res_anti + select(pol_idx == 0, w_half * res.resonant_contacts, 0),
+            acc.res_par + select(pol_idx == 1, w_half * res.resonant_contacts, 0),
+            acc.shd_anti + select(pol_idx == 0, w_half * res.total_shed_events, 0),
+            acc.shd_par + select(pol_idx == 1, w_half * res.total_shed_events, 0),
+            acc.pass_all and res.passivity_ok,
+            acc.any_s12 or res.shared_12_observed,
+            push(acc.outs, res),
+        ),
+    )
+
+dec m3_eval_diatomic_ensemble(base_spec: M3ChamberTrialSpec, has_free_run_certs: num, has_joint_raw_route: num) -> M3EnsembleSummary:
+    let total_draws = 16
+    let empty_o: [M3ChamberTrialOut] = []
+    let fin = m3_ens_draws_loop(
+        base_spec,
+        0,
+        total_draws,
+        M3EnsAcc(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, empty_o),
+    )
+    assert fin.w_sum == 1
+    assert fin.pass_all == 1
+    assert (fin.c_no + fin.c_nc + fin.c_rc + fin.c_oc) == total_draws
+    let form_code = select(
+        (has_free_run_certs == 1) and (has_joint_raw_route == 1) and (fin.c_oc > 0),
+        M3_OUTCOME_OUTER_CLOSURE,
+        M3_OUTCOME_MISSING_PREMISE,
+    )
+    M3EnsembleSummary(
+        base_spec.case_code,
+        total_draws,
+        fin.w_sum,
+        fin.c_no,
+        fin.c_nc,
+        fin.c_rc,
+        fin.c_oc,
+        fin.c_no / total_draws,
+        fin.c_nc / total_draws,
+        fin.c_rc / total_draws,
+        fin.c_oc / total_draws,
+        fin.m_in,
+        fin.m_out,
+        fin.m_flux,
+        fin.m_res,
+        fin.m_ret,
+        fin.m_shd,
+        fin.res_anti,
+        fin.res_par,
+        fin.shd_anti,
+        fin.shd_par,
+        fin.pass_all,
+        fin.any_s12,
+        form_code,
+        fin.outs,
+    )
+
+dec m3_eval_fusion_control(control_code: num, pi_left: num, hinge_mu: num, pi_right: num, p_d_rung: num, c_close_rung: num, inner_scale_max: num, outer_scale: num, inner_end_cut: num, outer_start_cut: num, has_outer_trace: num, is_preset_fixture: num) -> M3FusionControlEval:
+    assert pi_left > 0 and hinge_mu >= 1 and pi_right > 0 and c_close_rung >= 1
+    let rd_fuse = pi_left + hinge_mu + pi_right
+    let s_res = p_d_rung - c_close_rung
+    let x_shed = m3_max(0, s_res)
+    let sc_ok = outer_scale > inner_scale_max
+    let cut_ok = outer_start_cut > inner_end_cut
+    let bk_ok = (has_outer_trace == 1) and sc_ok and cut_ok and (s_res >= 0)
+    let phys_adm = select(bk_ok and (is_preset_fixture == 0), 1, 0)
+    M3FusionControlEval(
+        control_code,
+        pi_left,
+        hinge_mu,
+        pi_right,
+        rd_fuse,
+        p_d_rung,
+        c_close_rung,
+        s_res,
+        x_shed,
+        sc_ok,
+        cut_ok,
+        bk_ok,
+        is_preset_fixture,
+        phys_adm,
+    )
+
+dec m3_eval_chain_link_control(control_code: num, prior_closed: num, x_exo_prior: num, lifted_adm: num, prior_scale: num, higher_scale: num, prior_end_cut: num, higher_start_cut: num, p_d_link: num, c_close_link: num, is_preset_fixture: num) -> M3ChainLinkEval:
+    assert c_close_link >= 1
+    let sc_ok = higher_scale > prior_scale
+    let cut_ok = higher_start_cut > prior_end_cut
+    let delta_l = p_d_link - c_close_link
+    let x_l = m3_max(0, delta_l)
+    let bk_ok = (prior_closed == 1) and (x_exo_prior > 0) and (lifted_adm == 1) and sc_ok and cut_ok and (delta_l >= 0)
+    let phys_adm = select(bk_ok and (is_preset_fixture == 0), 1, 0)
+    M3ChainLinkEval(
+        control_code,
+        x_exo_prior,
+        lifted_adm,
+        sc_ok,
+        cut_ok,
+        p_d_link,
+        c_close_link,
+        delta_l,
+        x_l,
+        bk_ok,
+        phys_adm,
+    )

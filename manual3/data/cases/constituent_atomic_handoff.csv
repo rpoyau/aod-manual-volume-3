@@ -1,0 +1,5 @@
+constituent_id,source_file,source_row_key,z,mass_a,e_count,charge,inventory_tuple,pi_core,pi_bound,pi_total,rd_core_min,struct_rd_m2,m2_coupled_outer_commit,free_run_atomic_cert,hold_or_gate
+1H,elements_1_118_primary_ledger.csv,z=1,1,1,1,0,"(1,0,1)",30,4,34,61,69,5689,null,UNBOUND_FREE_RUN_H1_DRIVER_AND_SPIN_MAP
+2H,companion_and_target_isotopes.csv,isotope_id=H-2,1,2,1,0,"(1,1,1)",98,4,102,99,205,29305,null,UNBOUND_FREE_RUN_H2_DRIVER_SHARED_H_REF
+3H,companion_and_target_isotopes.csv,isotope_id=H-3,1,3,1,0,"(1,2,1)",166,4,170,167,341,40401,null,HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A3
+7Li,elements_1_118_primary_ledger.csv,z=3,3,7,3,0,"(3,4,3)",362,12,374,363,749,42465,null,HOLD_MATTER_I_FULL_NUCLEAR_CHAIN_WITNESS_A7

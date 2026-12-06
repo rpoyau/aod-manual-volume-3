@@ -1,0 +1,120 @@
+{
+  "acceptance_id": "MOLECULE",
+  "case_id": "control-window-censored-and-noncontact",
+  "control_kind": "window_censoring_and_noncontact_controls",
+  "is_physical_formation": false,
+  "schema": "aod.manual3.control_suite.v1",
+  "subcases": [
+    {
+      "b_contact_box": [
+        28,
+        36,
+        28,
+        36,
+        28,
+        36
+      ],
+      "b_outer_box": [
+        8,
+        56,
+        8,
+        56,
+        8,
+        56
+      ],
+      "box_bounds": [
+        0,
+        64,
+        0,
+        64,
+        0,
+        64
+      ],
+      "carrier_left": {
+        "carrier_id": 501,
+        "hinge_after": 2,
+        "polarity": 1,
+        "seed": 17,
+        "shells": 1,
+        "support_form": "dimon_126",
+        "vx": -1,
+        "x": 26,
+        "y": 32,
+        "z": 32
+      },
+      "carrier_right": {
+        "carrier_id": 502,
+        "hinge_after": 2,
+        "polarity": -1,
+        "seed": 31,
+        "shells": 1,
+        "support_form": "dimon_126",
+        "vx": 1,
+        "x": 38,
+        "y": 32,
+        "z": 32
+      },
+      "clock_period": 3,
+      "contact_radius": 4,
+      "expected_outcome": "no_contact_in_window",
+      "subcase_id": "divergent_no_contact_control",
+      "window_ticks": 24
+    },
+    {
+      "b_contact_box": [
+        28,
+        36,
+        28,
+        36,
+        28,
+        36
+      ],
+      "b_outer_box": [
+        8,
+        56,
+        8,
+        56,
+        8,
+        56
+      ],
+      "box_bounds": [
+        0,
+        64,
+        0,
+        64,
+        0,
+        64
+      ],
+      "carrier_left": {
+        "carrier_id": 503,
+        "hinge_after": 2,
+        "polarity": 1,
+        "seed": 17,
+        "shells": 1,
+        "support_form": "dimon_126",
+        "vx": 1,
+        "x": 4,
+        "y": 32,
+        "z": 32
+      },
+      "carrier_right": {
+        "carrier_id": 504,
+        "hinge_after": 2,
+        "polarity": -1,
+        "seed": 31,
+        "shells": 1,
+        "support_form": "dimon_126",
+        "vx": -1,
+        "x": 60,
+        "y": 32,
+        "z": 32
+      },
+      "clock_period": 3,
+      "contact_radius": 4,
+      "expected_censor_cut": 16,
+      "expected_outcome": "right_censored",
+      "subcase_id": "wide_window_censored_control",
+      "window_ticks": 16
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+control_id,scope_kind,is_physical_formation,rd_or_window,p_d_load,c_close_bound,residual,x_shed_or_lift,bookkeeping_or_window_status,physical_claim_disposition,gating_rule
+one_center_only_channel_control,S3_chamber_control,0,24,41,12,0,5,contact_without_certified_closure,not_formed_one_center_12_only,Center B lacks 1:2 support; shared 1:2 hypothesis rejected
+divergent_no_contact_control,S3_chamber_control,0,24,42,12,0,0,no_contact_in_window,no_contact_in_window,Divergent initial velocities never cross B_contact or B_outer
+wide_window_censored_control,S3_chamber_control,0,16,26,12,2,0,right_censored,right_censored_cut_16,Enters B_outer without reaching B_contact before cut 16; outer_certificate=null
+imposed_shared_channel_control,D0_bookkeeping_fixture,0,9,18,12,6,6,bookkeeping_fold_admitted,rejected_preset_outer_return,Exercises eq:fusion-closure; preset outer return cannot witness physical H2
+nonclosing_contact_control,D0_bookkeeping_fixture,0,9,9,12,-3,0,rejected,contact_without_certified_closure,Missing outer return trace and nonpositive cut step rejected by fold check
+chain_link_dimer_to_trimer_bookkeeping,D0_bookkeeping_fixture,0,28,24,18,6,6,bookkeeping_link_admitted,bookkeeping_only_dimer_prerequisite_open,Exercises eq:exoshedding-lift + eq:lifted-support-admission + eq:link-closure-ladder
+chain_link_without_lifted_admission_control,D0_bookkeeping_fixture,0,24,12,18,-6,0,rejected,rejected_unadmitted_lift,Unadmitted lifted support K_prop and reused cut k_2=k_1 blocked at link gate
+volume4_biomolecular_scope_gate,OPEN_BOUNDARY,0,0,0,1,0,0,held_open_scope,volume4_subject_boundary_open,Longer biomolecular chains wait on physically witnessed dimer/trimer certificates
