@@ -4,8 +4,8 @@
   "checkout_kind": "git_checkout",
   "expected_upstream_aod_commit": "f52dabe6290f425ca58b994918c51a873be8495c",
   "expected_upstream_aod_tree": "74610b1cb4f9fb3436f73bb3df9d6595c1f2b158",
-  "expected_upstream_manual2_commit": "a56dfbf7b5bd9bd9db2fdf929ffa191b0b0d46a5",
-  "expected_upstream_manual2_tree": "a8084f704b4d19cf3db82591d97dbcd0657a67bb",
+  "expected_upstream_manual2_commit": "e5008c3653b3a473ccd703f37940d3a2b3bcc2c3",
+  "expected_upstream_manual2_tree": "85180e133c25288142f0868194068b62af4cc861",
   "frozen_main_file_count": 60,
   "frozen_main_files": {
     "CANONICAL_VERSION.txt": "561194a424495161236e85a72f99ccce44369e9f58ed95b4591ca8ff37332cb9",
@@ -222,8 +222,8 @@
   },
   "observed_upstream_aod_commit": "f52dabe6290f425ca58b994918c51a873be8495c",
   "observed_upstream_aod_tree": "74610b1cb4f9fb3436f73bb3df9d6595c1f2b158",
-  "observed_upstream_manual2_commit": "a56dfbf7b5bd9bd9db2fdf929ffa191b0b0d46a5",
-  "observed_upstream_manual2_tree": "a8084f704b4d19cf3db82591d97dbcd0657a67bb",
+  "observed_upstream_manual2_commit": "e5008c3653b3a473ccd703f37940d3a2b3bcc2c3",
+  "observed_upstream_manual2_tree": "85180e133c25288142f0868194068b62af4cc861",
   "schema": "aod.manual3.foundation-binding.v2",
   "upstream_aod_commit": "f52dabe6290f425ca58b994918c51a873be8495c",
   "upstream_aod_dec_commit": "f8a01dd9e990ddb3d8339914828467b16ff2b46f",
@@ -282,7 +282,7 @@
     "dec/tools/dec_manual_verify.dec": "98c7e5a02a50c52a56a28fbf165fdfc7f91875f4",
     "dec/tools/dec_net_daemon.dec": "5173db6db7fa36021a1bf424446fa7911231c3a6"
   },
-  "upstream_manual2_commit": "a56dfbf7b5bd9bd9db2fdf929ffa191b0b0d46a5",
+  "upstream_manual2_commit": "e5008c3653b3a473ccd703f37940d3a2b3bcc2c3",
   "upstream_manual2_repository": "https://github.com/rpoyau/aod-manual-volume-2",
-  "upstream_manual2_tree": "a8084f704b4d19cf3db82591d97dbcd0657a67bb"
+  "upstream_manual2_tree": "85180e133c25288142f0868194068b62af4cc861"
 }

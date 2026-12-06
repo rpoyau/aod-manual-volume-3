@@ -1,6 +1,6 @@
 # Alpha↔Omega Dynamics (`AΩD`) — Manual Volume III: Molecular Matter & Two-Center Handoff
 
-**Manual Volume III (`rpoyau/aod-manual-volume-3`, Matter II — Molecular)** is a downstream Typst-first publication and declared pure-`num` execution package paired against frozen **Alpha↔Omega Dynamics Main (`rpoyau/aod@f52dabe6290f425ca58b994918c51a873be8495c`)**, the self-hosted **`dec`** compiler (`$AOD_ROOT/dec/src/dec.dec`, cold-start bootstrapped from `rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`), and pinned constituent records from **Manual Volume II (`rpoyau/aod-manual-volume-2@a56dfbf7b5bd9bd9db2fdf929ffa191b0b0d46a5`)**.
+**Manual Volume III (`rpoyau/aod-manual-volume-3`, Matter II — Molecular)** is a downstream Typst-first publication and declared pure-`num` execution package paired against frozen **Alpha↔Omega Dynamics Main (`rpoyau/aod@f52dabe6290f425ca58b994918c51a873be8495c`)**, the self-hosted **`dec`** compiler (`$AOD_ROOT/dec/src/dec.dec`, cold-start bootstrapped from `rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`), and pinned constituent records from **Manual Volume II (`rpoyau/aod-manual-volume-2@e5008c3653b3a473ccd703f37940d3a2b3bcc2c3`)**.
 
 ## Scientific Scope & Epistemic Boundaries
 

@@ -26,7 +26,7 @@ use local::molecular_calculus:
 const M3_CLI_SCHEMA: [num] = "aod.manual3.dec.engine.report.v2"
 const M3_UPSTREAM_AOD_COMMIT: [num] = "f52dabe6290f425ca58b994918c51a873be8495c"
 const M3_UPSTREAM_DEC_COMMIT: [num] = "f8a01dd9e990ddb3d8339914828467b16ff2b46f"
-const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "a56dfbf7b5bd9bd9db2fdf929ffa191b0b0d46a5"
+const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "e5008c3653b3a473ccd703f37940d3a2b3bcc2c3"
 
 struct M3CliConfig:
     check_data: num
