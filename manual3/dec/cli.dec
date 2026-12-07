@@ -24,9 +24,9 @@ use local::molecular_calculus:
     m3_eval_fusion_control, m3_eval_chain_link_control
 
 const M3_CLI_SCHEMA: [num] = "aod.manual3.dec.engine.report.v2"
-const M3_UPSTREAM_AOD_COMMIT: [num] = "f52dabe6290f425ca58b994918c51a873be8495c"
+const M3_UPSTREAM_AOD_COMMIT: [num] = "72877096dbc1b6758283ce70a4255c2279e4f683"
 const M3_UPSTREAM_DEC_COMMIT: [num] = "f8a01dd9e990ddb3d8339914828467b16ff2b46f"
-const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "e5008c3653b3a473ccd703f37940d3a2b3bcc2c3"
+const M3_UPSTREAM_MANUAL2_COMMIT: [num] = "506fe6e3ca8a523b6a5db9103cd84ff8f4f6b598"
 
 struct M3CliConfig:
     check_data: num
