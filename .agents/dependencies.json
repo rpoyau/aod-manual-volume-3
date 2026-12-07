@@ -20,8 +20,8 @@
   "scientific_foundation": {
     "repository": "https://github.com/rpoyau/aod",
     "branch_at_binding": "r04/aod-integrated",
-    "commit": "72877096dbc1b6758283ce70a4255c2279e4f683",
-    "tree": "efa4a1d25ab95553a018964a56e0b7bc20c79c36",
+    "commit": "39e347812379c99a45f26601a0ec66b73b7fc568",
+    "tree": "a3b24481909296ff084e24fa73748530f821c5f4",
     "foundation_binding": "manual3/evidence/foundation_binding.json",
     "verifier": "scripts/verify_foundation_binding.py",
     "clean_checkout_verifier": "scripts/verify_manual3.py",
@@ -42,8 +42,8 @@
   "constituent_foundation": {
     "repository": "https://github.com/rpoyau/aod-manual-volume-2",
     "branch_at_binding": "r04/hydrogen-elements-metrology",
-    "commit": "506fe6e3ca8a523b6a5db9103cd84ff8f4f6b598",
-    "tree": "a0094f0ac172bab59e96a0b69ff793557c81884b",
+    "commit": "dfd24e6f8a4cdf1cc2fd98ea86a2f98fa6e07bba",
+    "tree": "f52bb47c689507a1f6ca5eac52fca4f10151c44f",
     "primary_ledger": "manual2/data/m1/elements_1_118_primary_ledger.csv",
     "companion_isotopes": "manual2/data/m1/companion_and_target_isotopes.csv",
     "coupled_pilot_fixture": "manual2/dec/05_coupled_pilots_and_countermodel.dec",

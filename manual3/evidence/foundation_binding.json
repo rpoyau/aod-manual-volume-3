@@ -2,10 +2,10 @@
   "aod_checkout_kind": "git_checkout",
   "bootstrap_seed_elf64_sha256": "24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4",
   "checkout_kind": "git_checkout",
-  "expected_upstream_aod_commit": "72877096dbc1b6758283ce70a4255c2279e4f683",
-  "expected_upstream_aod_tree": "efa4a1d25ab95553a018964a56e0b7bc20c79c36",
-  "expected_upstream_manual2_commit": "506fe6e3ca8a523b6a5db9103cd84ff8f4f6b598",
-  "expected_upstream_manual2_tree": "a0094f0ac172bab59e96a0b69ff793557c81884b",
+  "expected_upstream_aod_commit": "39e347812379c99a45f26601a0ec66b73b7fc568",
+  "expected_upstream_aod_tree": "a3b24481909296ff084e24fa73748530f821c5f4",
+  "expected_upstream_manual2_commit": "dfd24e6f8a4cdf1cc2fd98ea86a2f98fa6e07bba",
+  "expected_upstream_manual2_tree": "f52bb47c689507a1f6ca5eac52fca4f10151c44f",
   "frozen_main_file_count": 60,
   "frozen_main_files": {
     "CANONICAL_VERSION.txt": "561194a424495161236e85a72f99ccce44369e9f58ed95b4591ca8ff37332cb9",
@@ -146,8 +146,8 @@
     },
     "manual2/data/m1/matter1_engine_report.json": {
       "bytes": 7525,
-      "git_blob": "ae536a63ab5c99677d838b557b4b98cb04045f09",
-      "sha256": "083f6fc36db785bc453de033048d719a86481f6ce37b19bb4ed9862080c3667c"
+      "git_blob": "fe35a34955d87d96781df0caeab9cc2c48619746",
+      "sha256": "86c4e8d2fa1d953e4a56cbf61d31e7489e67e839a4b8645a3f8faaa00085bf43"
     },
     "manual2/dec/05_coupled_pilots_and_countermodel.dec": {
       "bytes": 2034,
@@ -220,19 +220,19 @@
       "z": 3
     }
   },
-  "observed_upstream_aod_commit": "72877096dbc1b6758283ce70a4255c2279e4f683",
-  "observed_upstream_aod_tree": "efa4a1d25ab95553a018964a56e0b7bc20c79c36",
-  "observed_upstream_manual2_commit": "506fe6e3ca8a523b6a5db9103cd84ff8f4f6b598",
-  "observed_upstream_manual2_tree": "a0094f0ac172bab59e96a0b69ff793557c81884b",
+  "observed_upstream_aod_commit": "39e347812379c99a45f26601a0ec66b73b7fc568",
+  "observed_upstream_aod_tree": "a3b24481909296ff084e24fa73748530f821c5f4",
+  "observed_upstream_manual2_commit": "dfd24e6f8a4cdf1cc2fd98ea86a2f98fa6e07bba",
+  "observed_upstream_manual2_tree": "f52bb47c689507a1f6ca5eac52fca4f10151c44f",
   "schema": "aod.manual3.foundation-binding.v2",
-  "upstream_aod_commit": "72877096dbc1b6758283ce70a4255c2279e4f683",
+  "upstream_aod_commit": "39e347812379c99a45f26601a0ec66b73b7fc568",
   "upstream_aod_dec_commit": "f8a01dd9e990ddb3d8339914828467b16ff2b46f",
   "upstream_aod_dec_repository": "https://github.com/rpoyau/aod-dec",
   "upstream_aod_dec_tree": "05435fb595957fb8eeaa48c56281e74b3d9688d2",
   "upstream_aod_main_sources_sha256": "edd0a2b374e4d2345b929272e02ed3b867dce1d8d4061cbbceff3b06d32c9df9",
   "upstream_aod_repository": "https://github.com/rpoyau/aod",
   "upstream_aod_selfhost_dec_sha256": "da9c8330a61b2b714fc9dfd06591a6f336f023abf114c0fcf69701639bba30dd",
-  "upstream_aod_tree": "efa4a1d25ab95553a018964a56e0b7bc20c79c36",
+  "upstream_aod_tree": "a3b24481909296ff084e24fa73748530f821c5f4",
   "upstream_dec_file_count": 22,
   "upstream_dec_files": {
     "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
@@ -240,7 +240,7 @@
     "dec/bootstrap.sh": "8cf1888c6cf58e10ea040e928a29fc21c38020d1662f5a3bc2c8fd0c0c04a280",
     "dec/src/dec.dec": "94472a49a7bea9f6df1519d5f007ee6d27d0df83f4b62ec2918737ab2bef907b",
     "dec/stdlib/chamber.dec": "6c096bd3474d560a5e037234c30b6b9bc3f1e1341fe856655c50939ff63bfbe2",
-    "dec/stdlib/cluster_sadar.dec": "d7cecec3368c02e9fc629b1d3cd99621e87d5c219c2812a9bc52b9be03510eb3",
+    "dec/stdlib/cluster_sadar.dec": "1707cba4169dc3ed3820865d1ed3e7c8ff6bc8b313a9ca9be60eec8aee1bb7ef",
     "dec/stdlib/csv.dec": "a49c3a1ad8f9da4fab5aaeb33668def4df16c18cb7d246158f9dec99e096edd3",
     "dec/stdlib/cyclotomic.dec": "a275b4c40acf7eead02bd71dc0f1d923d6bada87ce6666148b25b31da1141068",
     "dec/stdlib/json.dec": "535412016d42f7f1a35387283d7c508b059d66b9c8d44a67ec82f4034e5f5875",
@@ -255,7 +255,7 @@
     "dec/tools/dec_docgen.dec": "df9a07519a5d74c52fc697e7e7efda390c94cd942190a33038702db827403271",
     "dec/tools/dec_fmt.dec": "652aa2936689813578854d9b550e2e903cfb309ac4776079802a9065c2ca8ff8",
     "dec/tools/dec_manual_data.dec": "17bc8a15e7e27399dc8c540dc9298e82636686f8193721570f9089d01207b1a0",
-    "dec/tools/dec_manual_verify.dec": "060c8e4a44942679ebad54c6e66bddf773e3d9d4c7088b01581f9623c8248a36",
+    "dec/tools/dec_manual_verify.dec": "ecaa7ef9802a6d0e8f73154fc87f7e4da22413d1e24d547bfc80c0fb955ad850",
     "dec/tools/dec_net_daemon.dec": "14f2b9ce2ec6538cf39cf8c62d7b9e82939ea66e444b7a55681b8dddbe6c320a"
   },
   "upstream_dec_git_blobs": {
@@ -264,7 +264,7 @@
     "dec/bootstrap.sh": "704a04a1d8a523bb8f3276a42062eb3f61b11fbe",
     "dec/src/dec.dec": "b6f66752f3b12e3a78f58efdd76edba551ebfcf2",
     "dec/stdlib/chamber.dec": "8b0f095f7ac802c648aa78a67deb9c17a06730a0",
-    "dec/stdlib/cluster_sadar.dec": "e78f14c1bcafd9fe89da64f77913383606283eb5",
+    "dec/stdlib/cluster_sadar.dec": "742ab6aa92329c27c3382a27a5261951ecbaec3f",
     "dec/stdlib/csv.dec": "c0bf46bbc8cb278fd9217a218d602eb77f41482f",
     "dec/stdlib/cyclotomic.dec": "18406faadd04dc0ab5a2c3491114680085ca95f6",
     "dec/stdlib/json.dec": "8da955e05dffcc897d134a38a4851da373067c89",
@@ -279,10 +279,10 @@
     "dec/tools/dec_docgen.dec": "da7dc4dd8f810c152abfa3d877b16b03f6c57dbe",
     "dec/tools/dec_fmt.dec": "3ff086f467f495d2a53ac2d7e2f0c6505857c134",
     "dec/tools/dec_manual_data.dec": "8bed70f46f42734c6b9e6bbc1d60243bb15527d4",
-    "dec/tools/dec_manual_verify.dec": "c13bcef0aaef026b1f87c684c47e566778221fe0",
+    "dec/tools/dec_manual_verify.dec": "6ec1f06b7f74e2c9edac7926eb63ce0d7c0938ea",
     "dec/tools/dec_net_daemon.dec": "5173db6db7fa36021a1bf424446fa7911231c3a6"
   },
-  "upstream_manual2_commit": "506fe6e3ca8a523b6a5db9103cd84ff8f4f6b598",
+  "upstream_manual2_commit": "dfd24e6f8a4cdf1cc2fd98ea86a2f98fa6e07bba",
   "upstream_manual2_repository": "https://github.com/rpoyau/aod-manual-volume-2",
-  "upstream_manual2_tree": "a0094f0ac172bab59e96a0b69ff793557c81884b"
+  "upstream_manual2_tree": "f52bb47c689507a1f6ca5eac52fca4f10151c44f"
 }
