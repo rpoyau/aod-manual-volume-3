@@ -5,7 +5,7 @@
 == Bookkeeping Fusion, Exoshedding Lift, and Link-Closure Equations <manual3:subsec:ladder-equations>
 
 #aod-paragraph[Setup.]
-While physical $upright("H")_2$, $upright("HD")$, and $upright("LiH")$ formation remains held on upstream free-running constituent certificates and a joint raw walk (#secref("manual3:cohort")), Manual Volume III verifies the exact arithmetic and rejection gates of Main §5.8 (`subsec:fusion-closure`, `subsec:exoshedding-lift`, `subsec:link-closure-ladder`) via explicitly labeled `D0` bookkeeping fixtures (`control-imposed-fusion-and-chain-ladder.json`, `is_physical_formation = 0`).
+While physical $upright("H")_2$, $upright("HD")$, and $upright("LiH")$ formation remains held on upstream free-running constituent certificates and a joint raw walk (#secref("manual3:cohort")), Manual Volume III verifies the exact arithmetic and rejection gates of #mainsection("main:sec:fusion-closure-chain-reclosure") (#mainsection("main:subsec:fusion-closure"), #mainsection("main:subsec:exoshedding-lift"), #mainsection("main:subsec:link-closure-ladder")) via explicitly labeled `D0` bookkeeping fixtures (`control-imposed-fusion-and-chain-ladder.json`, `is_physical_formation = 0`).
 
 #aod-paragraph[Derivation.]
 For two compressed inner forms $hat(F), hat(G)$ with branch supports $Pi^-_(hat(F)) (B), Pi^+_(hat(G)) (B)$ and hinge $H_(mu, hat(F), hat(G)) (B)$, the fusion reflection duration (#mainequation("main:eq:fusion-branch-hinge-duration")), rung residual (#mainequation("main:eq:fusion-rung-residual")), and sheddic surplus (#mainequation("main:eq:fusion-rung-shedding-surplus")) satisfy
@@ -48,7 +48,7 @@ Evaluating all eight control rows in `fusion_and_chain_controls.csv` (#tabref("t
   ),
 )
   ],
-  caption: [Chamber negative controls (`S3`), Main §5.8 fusion/lift/link bookkeeping fixtures (`D0`), and the open Volume IV boundary gate verified by `manual3-engine` (`fusion_and_chain_controls.csv`).],
+  caption: [Chamber negative controls (`S3`), #mainsection("main:sec:fusion-closure-chain-reclosure") fusion/lift/link bookkeeping fixtures (`D0`), and the open Volume IV boundary gate verified by `manual3-engine` (`fusion_and_chain_controls.csv`).],
 ) <tab:manual3-chain-controls>
 
 #figure(

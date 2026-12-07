@@ -218,19 +218,22 @@ def check_typst_compile_and_query(root: Path, require_typst: bool = False) -> di
 
         q_cmd = [
             typst_bin,
-            "query",
+            "eval",
             "--root",
             str(root),
             "--input",
             f"expected_main_digest={main_digest}",
             "--input",
             "expected_main_pdf_filename=main.pdf",
+            "query(heading)",
+            "--in",
             str(src),
-            "heading",
         ]
         q_proc = subprocess.run(q_cmd, cwd=root, capture_output=True, text=True)
         if q_proc.returncode != 0:
-            raise AssertionError(f"typst query heading failed:\n{q_proc.stderr}")
+            raise AssertionError(f"typst eval query(heading) failed:\n{q_proc.stderr}")
+        if "deprecated" in q_proc.stderr.lower():
+            raise AssertionError(f"typst eval emitted unexpected deprecation warning:\n{q_proc.stderr}")
         headings = json.loads(q_proc.stdout)
         if len(headings) < 15:
             raise AssertionError(f"Expected >= 15 headings in Manual III, got {len(headings)}")

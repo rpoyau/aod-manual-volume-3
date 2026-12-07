@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "bound_on": "2026-12-05",
+  "bound_on": "2026-12-06",
   "intended_repository": "https://github.com/rpoyau/aod-manual-volume-3",
   "publication_driver": "typst/manual3/main.typ",
   "authoring_dependency": {
@@ -10,24 +10,24 @@
     "source_bindings_path": "SOURCE_BINDINGS.json",
     "source_bindings_sha256": "8ca4df7146540b29ce34bd573261624df87015a8200e433edb8fb6e7191fb3e5",
     "skills": [
-      "aod-ontology-compaction",
-      "aod-style-and-format",
+      "aod",
+      "afc",
       "axiomatic-fundamentalism",
-      "general-mechanics-style"
+      "general-mechanics"
     ],
     "scientific_build_dependency": false
   },
   "scientific_foundation": {
     "repository": "https://github.com/rpoyau/aod",
     "branch_at_binding": "r04/aod-integrated",
-    "commit": "39e347812379c99a45f26601a0ec66b73b7fc568",
-    "tree": "a3b24481909296ff084e24fa73748530f821c5f4",
+    "commit": "a0ba08c561358ab603c17bfffbc8f01150154c4f",
+    "tree": "fe1215e4ee4f61f17dca5b023660a1be7db0a69e",
     "foundation_binding": "manual3/evidence/foundation_binding.json",
     "verifier": "scripts/verify_foundation_binding.py",
     "clean_checkout_verifier": "scripts/verify_manual3.py",
     "upstream_dec_include_flag": "-I $AOD_ROOT",
     "self_hosted_compiler_in_aod": "dec/src/dec.dec",
-    "self_hosted_compiler_elf64_sha256": "da9c8330a61b2b714fc9dfd06591a6f336f023abf114c0fcf69701639bba30dd"
+    "self_hosted_compiler_elf64_sha256": "cefad4cd8ccae8cb06f1cc6f1777e8eaf5397b670e46a50272458f9552e6a401"
   },
   "dec_bootstrap_seed_origin": {
     "repository": "https://github.com/rpoyau/aod-dec",
@@ -42,8 +42,8 @@
   "constituent_foundation": {
     "repository": "https://github.com/rpoyau/aod-manual-volume-2",
     "branch_at_binding": "r04/hydrogen-elements-metrology",
-    "commit": "dfd24e6f8a4cdf1cc2fd98ea86a2f98fa6e07bba",
-    "tree": "f52bb47c689507a1f6ca5eac52fca4f10151c44f",
+    "commit": "1537a7da2f63e2d0dbbba89260b8b6e6fb12d46b",
+    "tree": "74d0982cc0f17d9412f15a37ced161b913326307",
     "primary_ledger": "manual2/data/m1/elements_1_118_primary_ledger.csv",
     "companion_isotopes": "manual2/data/m1/companion_and_target_isotopes.csv",
     "coupled_pilot_fixture": "manual2/dec/05_coupled_pilots_and_countermodel.dec",

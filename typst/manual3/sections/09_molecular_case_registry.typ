@@ -4,7 +4,7 @@
 
 == Live Verification Register (`VOL3` and `MOLECULE`) <manual3:subsec:live-register>
 
-#aod-noteblock("Scope")[This registry binds every scaffold gate (`VOL3`), two-center physical formation record (`MOLECULE`), 16-draw ensemble audit, chamber control, and Main §5.8 bookkeeping fixture in Manual Volume III to its support class, permanent #raw("S3") status, active disposition, and #raw("manual3-engine")-verified repository artifact.]
+#aod-noteblock("Scope")[This registry binds every scaffold gate (`VOL3`), two-center physical formation record (`MOLECULE`), 16-draw ensemble audit, chamber control, and #mainsection("main:sec:fusion-closure-chain-reclosure") bookkeeping fixture in Manual Volume III to its support class, permanent #raw("S3") status, active disposition, and #raw("manual3-engine")-verified repository artifact.]
 
 #figure(
   kind: table, [

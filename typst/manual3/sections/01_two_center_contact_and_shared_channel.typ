@@ -37,7 +37,7 @@ For $upright("H")_2$, the *shared $1":"2$ channel* is tested as an explicit obse
 ) <fig:manual3-h2-timeline>
 
 #aod-paragraph[Falsification.]
-Any difference in `chamber_state_digest` or committed-edge SHA-256 between `trace_on = 1` and `trace_on = 0` (#eqnref("eq:manual3-observer-passivity")), any claim that geometric overlap at $k = 6$ establishes shared $1":"2$ lineage when carrier IDs remain disjoint, or any omission of nonclosing and right-censored outcomes falsifies the observation lane.
+Any difference in `chamber_state_digest` or committed-edge SHA-256 between `trace_on = 1` and `trace_on = 0` in #eqnref("eq:manual3-observer-passivity"), any claim that geometric overlap at $k = 6$ establishes shared $1":"2$ lineage when carrier IDs remain disjoint, or any omission of nonclosing and right-censored outcomes falsifies the observation lane.
 
 #aod-provenance[#mainequation("main:eq:b-scoped-stokes")\; #mainequation("main:eq:hinge-chirality-flip")\; #mainsection("main:subsec:curling-curl-support-forms")\; #eqnref("eq:manual3-step-crossings")\; #eqnref("eq:manual3-net-contact-flux")\; #eqnref("eq:manual3-observer-passivity")\; #figref("fig:manual3-h2-timeline").]
 

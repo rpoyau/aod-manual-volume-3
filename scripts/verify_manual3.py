@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clean-checkout verifier for Manual Volume III (`rpoyau/aod-manual-volume-3`, VOL3 & MOLECULE).
 
-Canonical invocation (`spec/MATTER.md:67`):
+Canonical invocation:
   python3 scripts/verify_manual3.py --aod-root "$AOD_ROOT" --manual2-root "$MANUAL2_ROOT" --outdir _build/manual3
 """
 from __future__ import annotations

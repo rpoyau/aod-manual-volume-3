@@ -1,6 +1,6 @@
-// Pure-vector live-CSV figure: Main §5.13 Fusion/Lift/Chain bookkeeping controls & Vol IV boundary.
+// Pure-vector live-CSV figure: Main §5.8 Fusion/Lift/Chain bookkeeping controls & Vol IV boundary.
 #import "/typst/lib/aod_plots.typ": *
-#import "../preamble.typ": mainequation
+#import "../preamble.typ": mainequation, mainsection
 
 #let fig-w = 15.0
 #let fig-h = 9.4
@@ -30,11 +30,12 @@
 )
 
 #aod-canvas(fig-w, fig-h)[
+  #show raw: set text(size: 0.92em)
   #aod-box-tl(0.15, 0.15, 14.70, fig-h - 0.30, [], stroke: 0.85pt + aod-pal.axis, fill: white, radius: 2pt)
   #aod-figure-header(
     fig-w,
     [Bookkeeping Fusion/Chain Controls (`D0`) vs. Physical Formation & Open Volume IV Gates],
-    subtitle: [Live CSV rows: `fusion_and_chain_controls.csv` (Main §5.8 $op("Fuse")_B$, $op("Lift")$, & $L_(i,i+1)$ separation from observed products)],
+    subtitle: [Live CSV rows: `fusion_and_chain_controls.csv` (#mainsection("main:sec:fusion-closure-chain-reclosure") $op("Fuse")_B$, $op("Lift")$, & $L_(i,i+1)$ separation from observed products)],
     top-y: 0.24,
     pad-x: 0.35,
     title-size: 8.5pt,
@@ -97,7 +98,7 @@
 
   #aod-box-tl(
     7.72, 1.92, 6.70, 1.34,
-    [#text(size: 5.9pt)[*Gate 1 — Constituent certificates (Manual II $arrow.r$ III):* \ Two distinct neutral atomic histories ($""^1 upright("H"), ""^2 upright("H"), ""^7 upright("Li")$). \ *Status:* `missing_premise` (`atomic_certificate_ref = null`).]],
+    [#text(size: 5.9pt)[*Gate 1 — Constituent certificates (Manual II $arrow.r$ III):* \ Two distinct neutral atomic histories ($""^1 upright("H"), ""^2 upright("H"), ""^7 upright("Li")$). \ *Status:* `missing_premise` (`required_atomic_certificate_ref: null`).]],
     stroke: 0.75pt + aod-pal.crimson,
     fill: white,
     align-mode: left + horizon,

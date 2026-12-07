@@ -19,6 +19,7 @@
 #let res-par = par-rows.map(r => float(r.cum_resonant_contacts))
 
 #aod-canvas(fig-w, fig-h)[
+  #show raw: set text(size: 0.92em)
   #aod-box-tl(0.15, 0.15, 14.70, fig-h - 0.30, [], stroke: 0.85pt + aod-pal.axis, fill: white, radius: 2pt)
   #aod-figure-header(
     fig-w,
