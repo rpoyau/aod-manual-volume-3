@@ -5,7 +5,7 @@
 == Main/Manual III Ownership and Single-Copy Compiler Discipline <manual3:subsec:ownership>
 
 #aod-paragraph[Setup.]
-Manual Volume III (*Molecular Matter & Two-Center Handoff*, `rpoyau/aod-manual-volume-3`) is a downstream sector execution package paired against frozen Alpha$arrow.l.r$Omega Dynamics (*#box[A$Omega$D]*) Main (#mainequation("main:eq:null-axiom"), #mainequation("main:eq:first-anchor")) and constituent atomic records bound from Manual Volume II (`rpoyau/aod-manual-volume-2@9f144cf8`). Main owns all foundational distinctions, certified return rules (#mainequation("main:eq:return-identity")), curling-curl support polynomials (#mainequation("main:eq:curling-support-model")), finite Stokes identities (#mainequation("main:eq:b-scoped-stokes")), fusion closure (#mainequation("main:eq:fusion-closure")), exoshedding lift (#mainequation("main:eq:exoshedding-lift")), and link-closure ladder equations (#mainequation("main:eq:link-closure-ladder")). Volume III introduces zero ontological primitives, zero duplicate `dec/` compiler trees, and zero retrofitted molecular bond or attraction postulates.
+Manual Volume III (*Molecular Matter & Two-Center Handoff*, `rpoyau/aod-manual-volume-3`) is a downstream sector execution package paired against frozen Alpha$arrow.l.r$Omega Dynamics (*#box[A$Omega$D]*) Main (#mainequation("main:eq:null-axiom"), #mainequation("main:eq:first-anchor")) and constituent atomic records bound from Manual Volume II (`rpoyau/aod-manual-volume-2@3fb9a670`). Main owns all foundational distinctions, certified return rules (#mainequation("main:eq:return-identity")), curling-curl support polynomials (#mainequation("main:eq:curling-support-model")), finite Stokes identities (#mainequation("main:eq:b-scoped-stokes")), fusion closure (#mainequation("main:eq:fusion-closure")), exoshedding lift (#mainequation("main:eq:exoshedding-lift")), and link-closure ladder equations (#mainequation("main:eq:link-closure-ladder")). Volume III introduces zero ontological primitives, zero duplicate `dec/` compiler trees, and zero retrofitted molecular bond or attraction postulates.
 
 #aod-paragraph[Derivation.]
 Under Main's Directed Acyclic Graph (*DAG*) execution order (#mainsection("main:sec:fusion-closure-chain-reclosure")), a molecular dimer claim cannot be inferred from stoichiometric carrier sums, scalar reflection-duration matching, or preset stopping cuts. Admitting a fused molecular support from two distinct atomic histories $F$ and $G$ requires the ordered chain
@@ -48,7 +48,7 @@ Every record in this volume is evaluated by the self-hosted pure-#raw("num") #ra
   ),
 )
   ],
-  caption: [Immutable atomic constituent records bound by SHA-256 and Git blob digest from `rpoyau/aod-manual-volume-2@9f144cf8` (`constituent_atomic_handoff.csv`; all four carry `free_run_atomic_cert = null`).],
+  caption: [Immutable atomic constituent records bound by SHA-256 and Git blob digest from `rpoyau/aod-manual-volume-2@3fb9a670` (`constituent_atomic_handoff.csv`; all four carry `free_run_atomic_cert = null`).],
 ) <tab:manual3-constituents>
 
 #aod-paragraph[Falsification.]

@@ -2,10 +2,10 @@
   "aod_checkout_kind": "git_checkout",
   "bootstrap_seed_elf64_sha256": "24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4",
   "checkout_kind": "git_checkout",
-  "expected_upstream_aod_commit": "50ff2d3911a9a660ec4dede9768db595eb6d6edd",
-  "expected_upstream_aod_tree": "eebbbb976341adae5b7bab3e6d5d794aa1905cfd",
-  "expected_upstream_manual2_commit": "9f144cf8a3e75d8df29791e6f2e40917eb3857a9",
-  "expected_upstream_manual2_tree": "1c970285369bb374727f729b1f0f264e0a557835",
+  "expected_upstream_aod_commit": "ffd807a0e497b5c69d685863b4088950a101e283",
+  "expected_upstream_aod_tree": "43058b0a2409a64381083373093c143a23ac63c0",
+  "expected_upstream_manual2_commit": "3fb9a670eb8e9739d2bd59aa49f281978b5fc6a4",
+  "expected_upstream_manual2_tree": "1c3b0e85584348f160ccdad388c9b9c3fdacf9ce",
   "frozen_main_file_count": 60,
   "frozen_main_files": {
     "CANONICAL_VERSION.txt": "561194a424495161236e85a72f99ccce44369e9f58ed95b4591ca8ff37332cb9",
@@ -146,8 +146,8 @@
     },
     "manual2/data/m1/matter1_engine_report.json": {
       "bytes": 7525,
-      "git_blob": "85f90bbcd7ed9d9c91a1b2c4953c4858ec49ab46",
-      "sha256": "9e01008cc114ef57f476abb25e6ef9690c040096b48a16a8bc18036928177a4e"
+      "git_blob": "077d57e8f24e9e21ced04599338046deae6c836b",
+      "sha256": "629f36afeb60f8d3e08190438883e72354446bd0525e7f7b574f30e989f6d80d"
     },
     "manual2/dec/05_coupled_pilots_and_countermodel.dec": {
       "bytes": 2034,
@@ -220,19 +220,19 @@
       "z": 3
     }
   },
-  "observed_upstream_aod_commit": "50ff2d3911a9a660ec4dede9768db595eb6d6edd",
-  "observed_upstream_aod_tree": "eebbbb976341adae5b7bab3e6d5d794aa1905cfd",
-  "observed_upstream_manual2_commit": "9f144cf8a3e75d8df29791e6f2e40917eb3857a9",
-  "observed_upstream_manual2_tree": "1c970285369bb374727f729b1f0f264e0a557835",
+  "observed_upstream_aod_commit": "ffd807a0e497b5c69d685863b4088950a101e283",
+  "observed_upstream_aod_tree": "43058b0a2409a64381083373093c143a23ac63c0",
+  "observed_upstream_manual2_commit": "3fb9a670eb8e9739d2bd59aa49f281978b5fc6a4",
+  "observed_upstream_manual2_tree": "1c3b0e85584348f160ccdad388c9b9c3fdacf9ce",
   "schema": "aod.manual3.foundation-binding.v2",
-  "upstream_aod_commit": "50ff2d3911a9a660ec4dede9768db595eb6d6edd",
+  "upstream_aod_commit": "ffd807a0e497b5c69d685863b4088950a101e283",
   "upstream_aod_dec_commit": "f8a01dd9e990ddb3d8339914828467b16ff2b46f",
   "upstream_aod_dec_repository": "https://github.com/rpoyau/aod-dec",
   "upstream_aod_dec_tree": "05435fb595957fb8eeaa48c56281e74b3d9688d2",
   "upstream_aod_main_sources_sha256": "0d1bd7b1f1849c4c8bc511b2284c2fcf0e4dcef585cd316d0df1d147de18dcd9",
   "upstream_aod_repository": "https://github.com/rpoyau/aod",
   "upstream_aod_selfhost_dec_sha256": "cefad4cd8ccae8cb06f1cc6f1777e8eaf5397b670e46a50272458f9552e6a401",
-  "upstream_aod_tree": "eebbbb976341adae5b7bab3e6d5d794aa1905cfd",
+  "upstream_aod_tree": "43058b0a2409a64381083373093c143a23ac63c0",
   "upstream_dec_file_count": 22,
   "upstream_dec_files": {
     "dec/BOOTSTRAP_SEED.json": "457298169b39d12f77133936c7e8378a39104ff4c52430a3c2a88e5fb53ec65a",
@@ -282,7 +282,7 @@
     "dec/tools/dec_manual_verify.dec": "df0961fa9083476cfe868b7171eb1ee5968e4b5b",
     "dec/tools/dec_net_daemon.dec": "5173db6db7fa36021a1bf424446fa7911231c3a6"
   },
-  "upstream_manual2_commit": "9f144cf8a3e75d8df29791e6f2e40917eb3857a9",
+  "upstream_manual2_commit": "3fb9a670eb8e9739d2bd59aa49f281978b5fc6a4",
   "upstream_manual2_repository": "https://github.com/rpoyau/aod-manual-volume-2",
-  "upstream_manual2_tree": "1c970285369bb374727f729b1f0f264e0a557835"
+  "upstream_manual2_tree": "1c3b0e85584348f160ccdad388c9b9c3fdacf9ce"
 }
