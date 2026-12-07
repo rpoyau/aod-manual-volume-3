@@ -1,6 +1,6 @@
 # Repository Instructions (`rpoyau/aod-manual-volume-3`)
 
-Maintain **Manual Volume III — Molecular Matter & Two-Center Handoff** as a downstream Typst-first execution package paired against frozen **Alpha↔Omega Dynamics (`rpoyau/aod@a0ba08c561358ab603c17bfffbc8f01150154c4f`)**, the self-hosted pure-`num` **`dec`** compiler (`$AOD_ROOT/dec/src/dec.dec`, cold-start bootstrapped from `rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`), and constituent records bound from **Manual Volume II (`rpoyau/aod-manual-volume-2@1537a7da2f63e2d0dbbba89260b8b6e6fb12d46b`)**.
+Maintain **Manual Volume III — Molecular Matter & Two-Center Handoff** as a downstream Typst-first execution package paired against frozen **Alpha↔Omega Dynamics (`rpoyau/aod@50ff2d3911a9a660ec4dede9768db595eb6d6edd`)**, the self-hosted pure-`num` **`dec`** compiler (`$AOD_ROOT/dec/src/dec.dec`, cold-start bootstrapped from `rpoyau/aod-dec@f8a01dd9e990ddb3d8339914828467b16ff2b46f`), and constituent records bound from **Manual Volume II (`rpoyau/aod-manual-volume-2@9f144cf8a3e75d8df29791e6f2e40917eb3857a9`)**.
 
 ## Core Firewalls
 

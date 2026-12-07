@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "bound_on": "2026-12-06",
+  "bound_on": "2026-12-07",
   "intended_repository": "https://github.com/rpoyau/aod-manual-volume-3",
   "publication_driver": "typst/manual3/main.typ",
   "authoring_dependency": {
@@ -20,8 +20,8 @@
   "scientific_foundation": {
     "repository": "https://github.com/rpoyau/aod",
     "branch_at_binding": "r04/aod-integrated",
-    "commit": "a0ba08c561358ab603c17bfffbc8f01150154c4f",
-    "tree": "fe1215e4ee4f61f17dca5b023660a1be7db0a69e",
+    "commit": "50ff2d3911a9a660ec4dede9768db595eb6d6edd",
+    "tree": "eebbbb976341adae5b7bab3e6d5d794aa1905cfd",
     "foundation_binding": "manual3/evidence/foundation_binding.json",
     "verifier": "scripts/verify_foundation_binding.py",
     "clean_checkout_verifier": "scripts/verify_manual3.py",
@@ -42,8 +42,8 @@
   "constituent_foundation": {
     "repository": "https://github.com/rpoyau/aod-manual-volume-2",
     "branch_at_binding": "r04/hydrogen-elements-metrology",
-    "commit": "1537a7da2f63e2d0dbbba89260b8b6e6fb12d46b",
-    "tree": "74d0982cc0f17d9412f15a37ced161b913326307",
+    "commit": "9f144cf8a3e75d8df29791e6f2e40917eb3857a9",
+    "tree": "1c970285369bb374727f729b1f0f264e0a557835",
     "primary_ledger": "manual2/data/m1/elements_1_118_primary_ledger.csv",
     "companion_isotopes": "manual2/data/m1/companion_and_target_isotopes.csv",
     "coupled_pilot_fixture": "manual2/dec/05_coupled_pilots_and_countermodel.dec",
