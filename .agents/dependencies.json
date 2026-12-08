@@ -20,14 +20,14 @@
   "scientific_foundation": {
     "repository": "https://github.com/rpoyau/aod",
     "branch_at_binding": "r04/aod-integrated",
-    "commit": "ffd807a0e497b5c69d685863b4088950a101e283",
-    "tree": "43058b0a2409a64381083373093c143a23ac63c0",
+    "commit": "e6723eb0a10e296d5e870ccddcfc057aaf57acaf",
+    "tree": "55a4c0ecbab5eb9eb1ba06bbf2ece00bc0ad3a6a",
     "foundation_binding": "manual3/evidence/foundation_binding.json",
     "verifier": "scripts/verify_foundation_binding.py",
     "clean_checkout_verifier": "scripts/verify_manual3.py",
     "upstream_dec_include_flag": "-I $AOD_ROOT",
     "self_hosted_compiler_in_aod": "dec/src/dec.dec",
-    "self_hosted_compiler_elf64_sha256": "cefad4cd8ccae8cb06f1cc6f1777e8eaf5397b670e46a50272458f9552e6a401"
+    "self_hosted_compiler_elf64_sha256": "edbd1b3410df947119f4fae57bb8e79b47c210b3bde98f0c8aaeb31e26d15dda"
   },
   "dec_bootstrap_seed_origin": {
     "repository": "https://github.com/rpoyau/aod-dec",
@@ -42,8 +42,8 @@
   "constituent_foundation": {
     "repository": "https://github.com/rpoyau/aod-manual-volume-2",
     "branch_at_binding": "r04/hydrogen-elements-metrology",
-    "commit": "3fb9a670eb8e9739d2bd59aa49f281978b5fc6a4",
-    "tree": "1c3b0e85584348f160ccdad388c9b9c3fdacf9ce",
+    "commit": "0191ce4f61da5042f53ff7539debf69d1115e632",
+    "tree": "dbad36968e93e09f773cf6de766ecadef10de085",
     "primary_ledger": "manual2/data/m1/elements_1_118_primary_ledger.csv",
     "companion_isotopes": "manual2/data/m1/companion_and_target_isotopes.csv",
     "coupled_pilot_fixture": "manual2/dec/05_coupled_pilots_and_countermodel.dec",
