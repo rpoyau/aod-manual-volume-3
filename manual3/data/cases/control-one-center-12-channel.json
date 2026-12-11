@@ -1,0 +1,65 @@
+{
+  "acceptance_id": "MOLECULE",
+  "case_id": "control-one-center-12-channel",
+  "control_kind": "one_center_only_channel_control",
+  "description": "Negative shared-channel control where Center A carries a 1:2 boundary support (dimon_126) while Center B is a bare 3:3 core (proton_336) lacking any 1:2 boundary carrier.",
+  "expected_outcome": "contact_without_certified_closure",
+  "expected_shared_12_lineage": false,
+  "is_physical_formation": false,
+  "sandbox_chamber_preparation": {
+    "b_contact_box": [
+      28,
+      36,
+      28,
+      36,
+      28,
+      36
+    ],
+    "b_contact_sensor_id": 300,
+    "b_outer_box": [
+      8,
+      56,
+      8,
+      56,
+      8,
+      56
+    ],
+    "b_outer_sensor_id": 301,
+    "box_bounds": [
+      0,
+      64,
+      0,
+      64,
+      0,
+      64
+    ],
+    "carrier_left": {
+      "carrier_id": 401,
+      "hinge_after": 2,
+      "polarity": 1,
+      "seed": 17,
+      "shells": 1,
+      "support_form": "dimon_126",
+      "vx": 1,
+      "x": 26,
+      "y": 32,
+      "z": 32
+    },
+    "carrier_right": {
+      "carrier_id": 402,
+      "hinge_after": 3,
+      "polarity": -1,
+      "seed": 31,
+      "shells": 1,
+      "support_form": "proton_336",
+      "vx": -1,
+      "x": 38,
+      "y": 32,
+      "z": 32
+    },
+    "clock_period": 3,
+    "contact_radius": 4,
+    "window_ticks": 24
+  },
+  "schema": "aod.manual3.control_case.v1"
+}

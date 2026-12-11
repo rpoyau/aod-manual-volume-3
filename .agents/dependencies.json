@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "bound_on": "2026-12-07",
+  "intended_repository": "https://github.com/rpoyau/aod-manual-volume-3",
+  "publication_driver": "typst/manual3/main.typ",
+  "authoring_dependency": {
+    "repository": "https://github.com/rpoyau/aod-skills",
+    "commit": "630af16a7c51fb8836e603eb54c67bf8560fb463",
+    "tree": "9d571826e270b79e3c43aac7ebbf259a6372b1e1",
+    "source_bindings_path": "SOURCE_BINDINGS.json",
+    "source_bindings_sha256": "8ca4df7146540b29ce34bd573261624df87015a8200e433edb8fb6e7191fb3e5",
+    "skills": [
+      "aod",
+      "afc",
+      "axiomatic-fundamentalism",
+      "general-mechanics"
+    ],
+    "scientific_build_dependency": false
+  },
+  "scientific_foundation": {
+    "repository": "https://github.com/rpoyau/aod",
+    "branch_at_binding": "r04/aod-integrated",
+    "commit": "479e166fd71b8ec99a6ed56e9eda146e38c4aff9",
+    "tree": "411dadec9bd3ff73bea19f9753fec061811eefbc",
+    "foundation_binding": "manual3/evidence/foundation_binding.json",
+    "verifier": "scripts/verify_foundation_binding.py",
+    "clean_checkout_verifier": "scripts/verify_manual3.py",
+    "upstream_dec_include_flag": "-I $AOD_ROOT",
+    "self_hosted_compiler_in_aod": "dec/src/dec.dec",
+    "self_hosted_compiler_elf64_sha256": "268de41faa84dbf41fba674755f5337835da0ca0eb66963b2a0c8942ccc274f0"
+  },
+  "dec_bootstrap_seed_origin": {
+    "repository": "https://github.com/rpoyau/aod-dec",
+    "branch_at_binding": "dev",
+    "commit": "f8a01dd9e990ddb3d8339914828467b16ff2b46f",
+    "tree": "05435fb595957fb8eeaa48c56281e74b3d9688d2",
+    "bootstrap_manifest_in_aod": "dec/BOOTSTRAP_SEED.json",
+    "bootstrap_script_in_aod": "dec/bootstrap.sh",
+    "seed_elf64_sha256": "24521063f6fb419df52ae6f80c5cd07de86b9658361ef5c4ae344a1849e2a9c4",
+    "manual3_engine_entry": "manual3/dec/cli.dec"
+  },
+  "constituent_foundation": {
+    "repository": "https://github.com/rpoyau/aod-manual-volume-2",
+    "branch_at_binding": "r04/hydrogen-elements-metrology",
+    "commit": "d4054642330b326ef6978405b2a54c993661acae",
+    "tree": "195359027977048fc6d91fe92b13668bbb2099d1",
+    "primary_ledger": "manual2/data/m1/elements_1_118_primary_ledger.csv",
+    "companion_isotopes": "manual2/data/m1/companion_and_target_isotopes.csv",
+    "coupled_pilot_fixture": "manual2/dec/05_coupled_pilots_and_countermodel.dec",
+    "calculus_module": "manual2/dec/calculus.dec",
+    "engine_report": "manual2/data/m1/matter1_engine_report.json",
+    "optional_wave2_applications_flag": "--manual2-applications"
+  }
+}

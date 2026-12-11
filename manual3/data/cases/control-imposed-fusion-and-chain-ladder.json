@@ -1,0 +1,91 @@
+{
+  "acceptance_id": "MOLECULE",
+  "bookkeeping_controls": [
+    {
+      "c_close_rung": 12,
+      "control_id": "imposed_shared_channel_control",
+      "expected_bookkeeping_fold_ok": true,
+      "expected_physical_formation_admitted": false,
+      "has_outer_return_trace": true,
+      "hinge_mu": 1,
+      "inner_end_cut_max": 18,
+      "inner_scale_max": 1,
+      "is_preset_fixture_return": true,
+      "main_equations": [
+        "eq:fusion-closure",
+        "eq:fusion-branch-hinge-duration",
+        "eq:fusion-rung-residual",
+        "eq:fusion-rung-shedding-surplus"
+      ],
+      "outer_scale": 2,
+      "outer_start_cut": 19,
+      "p_d_rung": 18,
+      "pi_left": 4,
+      "pi_right": 4
+    },
+    {
+      "c_close_rung": 12,
+      "control_id": "nonclosing_contact_control",
+      "expected_bookkeeping_fold_ok": false,
+      "expected_physical_formation_admitted": false,
+      "has_outer_return_trace": false,
+      "hinge_mu": 1,
+      "inner_end_cut_max": 18,
+      "inner_scale_max": 1,
+      "is_preset_fixture_return": false,
+      "main_equations": [
+        "eq:fusion-closure"
+      ],
+      "outer_scale": 2,
+      "outer_start_cut": 18,
+      "p_d_rung": 9,
+      "pi_left": 4,
+      "pi_right": 4
+    },
+    {
+      "c_close_link": 18,
+      "control_id": "chain_link_dimer_to_trimer_bookkeeping",
+      "expected_bookkeeping_link_ok": true,
+      "expected_physical_formation_admitted": false,
+      "higher_outer_scale": 3,
+      "higher_outer_start_cut": 28,
+      "lifted_support_admitted": true,
+      "main_equations": [
+        "eq:exoshedding-lift",
+        "eq:lifted-support-admission",
+        "eq:higher-scope-fusion",
+        "eq:link-closure-ladder",
+        "eq:link-closure-residual"
+      ],
+      "p_d_link": 24,
+      "prior_dimer_closed": true,
+      "prior_dimer_end_cut": 24,
+      "prior_dimer_scale": 2,
+      "x_exo_from_prior": 6
+    },
+    {
+      "c_close_link": 18,
+      "control_id": "chain_link_without_lifted_admission_control",
+      "expected_bookkeeping_link_ok": false,
+      "expected_physical_formation_admitted": false,
+      "higher_outer_scale": 3,
+      "higher_outer_start_cut": 24,
+      "lifted_support_admitted": false,
+      "main_equations": [
+        "eq:lifted-support-admission",
+        "eq:link-closure-ladder"
+      ],
+      "p_d_link": 12,
+      "prior_dimer_closed": true,
+      "prior_dimer_end_cut": 24,
+      "prior_dimer_scale": 2,
+      "x_exo_from_prior": 6
+    }
+  ],
+  "case_id": "control-imposed-fusion-and-chain-ladder",
+  "control_kind": "bookkeeping_fusion_and_chain_ladder_controls",
+  "is_physical_formation": false,
+  "model_provenance": "BOOKKEEPING_FIXTURE_NOT_OBSERVED_FORMATION",
+  "schema": "aod.manual3.bookkeeping_controls.v1",
+  "volume4_scope_status": "OPEN_BIOMOLECULAR_SUBJECT_BOUNDARY_UNBOUND"
+}

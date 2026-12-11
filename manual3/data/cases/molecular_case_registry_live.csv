@@ -1,0 +1,10 @@
+record_id,acceptance_id,support_class,s3_flag,active_scope,disposition,verified_artifact
+VOL3-SCAFFOLD-BINDING,VOL3,D0_software,0,60 frozen Main files + 22 upstream dec hashes + Manual II constituent digests,supported,manual3/evidence/foundation_binding.json
+VOL3-TAMPER-NEGATIVE,VOL3,D0_control,0,Corrupted parent/constituent digest rejection in verify_manual3.py,supported,scripts/verify_manual3.py
+M3-H2-FORMATION,MOLECULE,declared_simulation,1,Two-center neutral 1H + 1H physical formation and shared 1:2 channel test,missing_premise,manual3/data/cases/H2-two-center.json
+M3-H2-CHAMBER-ENSEMBLE,MOLECULE,declared_simulation,1,"16-draw passive chamber contact, B_contact flux, and SymPy rational parity",conditional,manual3/data/cases/diatomic_ensemble_summary.csv
+M3-HD-FORMATION,MOLECULE,declared_simulation,1,Heteroisotopic neutral 1H + 2H contact ensemble and outer-closure check,missing_premise,manual3/data/cases/HD-two-center.json
+M3-LIH-FORMATION,MOLECULE,declared_simulation,1,Heteronuclear neutral 7Li + 1H contact ensemble (A=7 nuclear chain held),missing_premise,manual3/data/cases/LiH-two-center.json
+M3-ONE-CENTER-12-CTRL,MOLECULE,declared_simulation,1,Asymmetric 1:2 + bare-3:3 control rejecting shared 1:2 channel,supported,manual3/data/cases/control-one-center-12-channel.json
+M3-WINDOW-CENSOR-CTRL,MOLECULE,declared_simulation,1,Divergent noncontact and cut-16 right-censored window controls,supported,manual3/data/cases/control-window-censored-and-noncontact.json
+M3-FUSION-LADDER-BK,MOLECULE,D0_fixture,0,"Bookkeeping Fuse_B, Lift, and link-closure controls (preset return rejected as product)",supported,manual3/data/cases/fusion_and_chain_controls.csv

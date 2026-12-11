@@ -1,0 +1,180 @@
+{
+  "acceptance_id": "MOLECULE",
+  "anticipated_falsifier": "Any observer-on/off committed-edge byte mismatch, any claim of witnessed H2 formation from a preset or fixture-imposed outer return, or any fitted attraction/bond/dwell law.",
+  "case_id": "H2-two-center",
+  "censoring_rule": "If approach enters B_outer without reaching B_contact before window_ticks expires, classify trial as right_censored with outer_certificate: null.",
+  "ensemble_declaration": {
+    "draw_count": 16,
+    "path_weight_pair": [
+      "1",
+      "16"
+    ],
+    "polarity_pairs": [
+      [
+        1,
+        -1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "regimes": [
+      {
+        "regime_id": "convergent_mid",
+        "vx_left": 1,
+        "vx_right": -1,
+        "window_ticks": 24,
+        "x_left": 26,
+        "x_right": 38
+      },
+      {
+        "regime_id": "convergent_offset",
+        "vx_left": 1,
+        "vx_right": -1,
+        "window_ticks": 24,
+        "x_left": 24,
+        "x_right": 40
+      },
+      {
+        "regime_id": "wide_window_censored",
+        "vx_left": 1,
+        "vx_right": -1,
+        "window_ticks": 16,
+        "x_left": 4,
+        "x_right": 60
+      },
+      {
+        "regime_id": "divergent_noncontact",
+        "vx_left": -1,
+        "vx_right": 1,
+        "window_ticks": 24,
+        "x_left": 26,
+        "x_right": 38
+      }
+    ],
+    "seed_pairs": [
+      [
+        17,
+        31
+      ],
+      [
+        23,
+        41
+      ]
+    ]
+  },
+  "formation_requires": "later enclosing closure with both constituent bindings",
+  "observation_map": null,
+  "permitted_outcomes": [
+    "missing_premise",
+    "no_contact_in_window",
+    "contact_without_certified_closure",
+    "right_censored",
+    "witnessed_outer_closure"
+  ],
+  "prerequisites": [
+    "two_replayable_atomic_histories",
+    "relative_preparation",
+    "joint_raw_route",
+    "surface_and_window"
+  ],
+  "proposed_neutral_instances": [
+    {
+      "A": 1,
+      "E": 1,
+      "Z": 1,
+      "charge": 0,
+      "constituent_ledger_ref": "manual2/data/m1/elements_1_118_primary_ledger.csv#z=1",
+      "constituent_row_sha256": "ef0bbc19697fe7bef12497d0f7980757c50b0482ad4e9d9d22c14d8b6a908177",
+      "electronic_state": "explicit_unknown_spin_map_unbound",
+      "instance_id": "H1_center_A",
+      "inventory_counts": [
+        1,
+        0,
+        1
+      ],
+      "nuclear_state": "1H_core_33_single",
+      "required_atomic_certificate_ref": null,
+      "role": "H-left"
+    },
+    {
+      "A": 1,
+      "E": 1,
+      "Z": 1,
+      "charge": 0,
+      "constituent_ledger_ref": "manual2/data/m1/elements_1_118_primary_ledger.csv#z=1",
+      "constituent_row_sha256": "ef0bbc19697fe7bef12497d0f7980757c50b0482ad4e9d9d22c14d8b6a908177",
+      "electronic_state": "explicit_unknown_spin_map_unbound",
+      "instance_id": "H1_center_B",
+      "inventory_counts": [
+        1,
+        0,
+        1
+      ],
+      "nuclear_state": "1H_core_33_single",
+      "required_atomic_certificate_ref": null,
+      "role": "H-right"
+    }
+  ],
+  "sandbox_chamber_preparation": {
+    "b_contact_box": [
+      28,
+      36,
+      28,
+      36,
+      28,
+      36
+    ],
+    "b_contact_outward_sign": 1,
+    "b_contact_sensor_id": 300,
+    "b_outer_box": [
+      8,
+      56,
+      8,
+      56,
+      8,
+      56
+    ],
+    "b_outer_sensor_id": 301,
+    "box_bounds": [
+      0,
+      64,
+      0,
+      64,
+      0,
+      64
+    ],
+    "carrier_left": {
+      "carrier_id": 101,
+      "hinge_after": 2,
+      "polarity": 1,
+      "seed": 17,
+      "shells": 1,
+      "support_form": "dimon_126",
+      "vx": 1,
+      "x": 26,
+      "y": 32,
+      "z": 32
+    },
+    "carrier_right": {
+      "carrier_id": 102,
+      "hinge_after": 2,
+      "polarity": -1,
+      "seed": 31,
+      "shells": 1,
+      "support_form": "dimon_126",
+      "vx": -1,
+      "x": 38,
+      "y": 32,
+      "z": 32
+    },
+    "clock_period": 3,
+    "contact_radius": 4,
+    "driver_ref": "dec::stdlib::chamber::run_chamber_committed_edges",
+    "inclusion_convention": "(0, window_ticks] integer cuts",
+    "window_ticks": 24
+  },
+  "schema": "aod.manual3.molecular_case.v1",
+  "shared_channel_hypothesis": "same 1:2 lineage observed at both centers"
+}
